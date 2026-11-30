@@ -61,9 +61,6 @@ header .bar,main{max-width:1360px}header{position:sticky;top:0;z-index:10}header
 #previewDialog .previewCloseIcon{display:none}
 #shareStatus{flex:0 0 100%;padding-top:6px;color:#d9eceb;font-size:12px}
 #shareStatus:empty{position:absolute}
-.shareCopy{margin:10px 16px 0;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:#fff}
-.shareCopy label{display:block;margin-bottom:5px;font-weight:650}
-.shareCopy textarea{display:block;width:100%;min-height:100px;padding:8px;border:1px solid #6b8990;border-radius:4px;color:inherit;font:inherit;resize:vertical;scroll-margin-top:78px}
 @media screen and (max-width:570px){
   #previewDialog .dialogHead{padding:8px 10px}
   #previewDialog .dialogHead h2{font-size:15px}
@@ -71,7 +68,6 @@ header .bar,main{max-width:1360px}header{position:sticky;top:0;z-index:10}header
   #previewDialog .actions .btn{min-width:44px;min-height:44px;justify-content:center;gap:4px;padding:5px 8px}
   #previewDialog .previewCloseText{display:none}
   #previewDialog .previewCloseIcon{display:block}
-  .shareCopy textarea{font-size:16px}
 }
 @media screen and (max-width:370px){#doPrint svg{display:none}}
 
@@ -86,7 +82,7 @@ header .bar,main{max-width:1360px}header{position:sticky;top:0;z-index:10}header
 <button class="btn" id="shareOfferBtn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2"/></svg>Sdílet</button>
 <button class="btn" id="closePreview" type="button" aria-label="Zavřít"><span class="previewCloseText">Zavřít</span><svg class="previewCloseIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 </div><div id="shareStatus" role="status"></div></div><div id="previewMissing" class="alert" hidden></div>
-<div class="shareCopy" id="shareCopy" hidden><label for="shareOfferText">Text nabídky k ručnímu zkopírování</label><textarea id="shareOfferText" readonly rows="4"></textarea></div><article id="previewContent" class="offerpaper"></article></section></div><article class="printdoc" id="offer"></article>
+<article id="previewContent" class="offerpaper"></article></section></div><article class="printdoc" id="offer"></article>
 <script>
 const DEFAULT = {"job": {"area": 120, "thick": 250, "foam": "S500 – měkká", "method": "Rastr s ořezem", "construction": "Šikmá střecha mezi krokvemi", "condition": "Vysoký strop / lešení", "cover": "Minimální zakrytí", "distance": 90, "strategy": 2, "vat": "12 %", "manualPrice": 620, "number": "", "customer": null, "address": null, "contact": null, "date": "", "detail": null, "trips": 1, "paidDays": null, "nights": 0, "crew": 2, "mealDays": 0, "other": 0, "thickVariant": "Zadaná", "layers": 1, "first": 30, "second": "H200 / SF 640100", "overlap": 25, "extra": 8.0, "finish": "Standardní úklid", "performance": "Norma OTZ", "manualPerf": null, "hose": 62, "surcharge": "Ne", "fixed": 0, "commission": 0, "foil": null, "tape": null, "bags": null, "customerAddress": "", "customerIco": "", "customerDic": ""}, "rates": {"supplier": "Petr Drochýtek", "supplierAddress": "Na Úbočí 551/6, 790 01 Jeseník", "ico": "23169249", "phone": "+420 703 426 566", "email": "pdrochytek@gmail.com", "bank": "1668332173/0800", "dic": null, "valid": 14, "iso": 73, "crewCost": 6500, "machine": 1800, "ppe": 350, "km": 16, "meal": 450, "hotel": 1800, "hotelUnit": "Posádka", "foilCost": 3.5, "tapeCost": 1.4, "bagCost": 12, "hours": 8, "bagL": 120, "compression": 1, "surchargeCost": 3500, "isoDrum": 250, "cycleL": 0.1034, "cycleKg": 0.11779448621553884, "foams": [{"name": "S500 – měkká", "code": "SF 640221", "kg": 11, "lam": 0.037, "max": null, "ratio": 52.083333333333336, "isoD": 1.23, "polyD": null, "drum": 230, "price": 97}, {"name": "H200 / SF 640100", "code": "SF 640100", "kg": 42, "lam": 0.023, "max": 40, "ratio": 51.46443514644352, "isoD": 1.23, "polyD": 1.16, "drum": 220, "price": 99.32}, {"name": "H ROOF – střešní", "code": "SF 640183", "kg": 50, "lam": 0.027, "max": null, "ratio": 53.191489361702125, "isoD": 1.23, "polyD": null, "drum": 220, "price": 99.32}], "norms": [[100, 155, 200, 235, 105], [150, 140, 175, 210, 80], [200, 125, 160, 190, 62], [250, 102, 132, 145, 50], [300, 85, 105, 100, 40], [350, 70, 88, 88, 35]], "conditions": [["Standard", 1], ["Vysoký strop / lešení", 0.78], ["Členité podkroví", 0.65], ["Složitá rekonstrukce", 0.55], ["Extrémní členitost", 0.35]], "covers": [["Minimální zakrytí", 1.08, 0.25, 0.5], ["Standardní zakrytí", 1, 0.8, 1.6], ["Náročné zakrytí", 0.85, 1.5, 3], ["Zákazník již zakryl", 1.12, 0.05, 0.1], ["Zákazník nezakryl", 0.85, 1, 2]], "finishes": [["Standardní úklid", 1], ["Složitý úklid / ořez", 0.88]], "variants": [["O 40 mm méně", -40], ["Zadaná", 0], ["O 40 mm více", 40], ["O 80 mm více", 80]], "margins": [["A – Konkurenční", 25.0], ["B – Standardní", 38.0], ["C – B2B", 20.0], ["D – Rámcová", 15.0]], "methods": ["Rastr s ořezem", "K hraně bez ořezu", "Volná plocha"], "constructions": ["Šikmá střecha mezi krokvemi", "Šikmá střecha mezi a pod krokvemi", "Strop nepochozí půdy / vazníkový krov", "Strop pod záklopem z OSB nebo obdobných desek", "Dřevostavba – výplň rámových obvodových stěn", "Dřevostavba – souvislá izolační vrstva stěny", "Podlaha na terénu / pod potěrem", "Základy a sokly", "Stropy a podhledy z chladné strany", "Provětrávané fasády", "Vnější izolace střech", "Průmyslové a zemědělské haly / plechové konstrukce", "Nádrže, potrubí a technologické celky", "Akustická izolace příček a dutin", "Obytné dodávky a karavany", "Kontejnery, mobilheimy a modulární stavby"], "vats": ["Vyberte režim", "12 %", "21 %", "Neplátce", "Přenesení daňové povinnosti"]}};
 const $=id=>document.getElementById(id),copy=x=>JSON.parse(JSON.stringify(x)),today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};const STORE='pur-kalkulacka-v4-html-1';let state=copy(DEFAULT);try{const saved=JSON.parse(localStorage.getItem(STORE));if(saved?.job&&saved?.rates)state=saved}catch{}if(!state.job.date)state.job.date=today();let j=state.job,r=state.rates;const nf=(v,d=0)=>Number.isFinite(v)?new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:d,minimumFractionDigits:0}).format(v):'—',money=(v,d=0)=>Number.isFinite(v)?nf(v,d)+' Kč':'—',pct=v=>Number.isFinite(v)?nf(v*100,1)+' %':'—',unit=(v,u,d=0)=>Number.isFinite(v)?nf(v,d)+' '+u:'—',esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));const pos=x=>Number.isFinite(x)&&x>0,nonneg=x=>Number.isFinite(x)&&x>=0,int=x=>Number.isInteger(x)&&x>=0,blank=x=>x===null||x==='',ceil=x=>Math.ceil(x-1e-10),round2=x=>Math.round((x+Number.EPSILON)*100)/100;const find=(a,k)=>a.find(x=>x[0]===k);
@@ -260,71 +256,127 @@ function openPreview() {
   $('previewMissing').hidden = !notices.length;
   $('previewMissing').textContent = notices.join(' ');
   $('doPrint').disabled = !!printDetails.length;
-  $('shareOfferBtn').disabled = !!(printDetails.length || shareDetails.length);
+  $('shareOfferBtn').disabled = true;
+  $('shareOfferBtn').removeAttribute('aria-busy');
   $('shareStatus').textContent = '';
-  $('shareCopy').hidden = true;
-  $('shareOfferText').value = '';
+  previewPdf = null;
   $('previewOverlay').hidden = false;
   document.body.classList.add('settings-open');
   $('closePreview').focus();
-}
-function closePreview(){$('previewOverlay').hidden=true;document.body.classList.remove('settings-open');$('printBtn').focus()}
-
-function offerAsText(content) {
-  return Array.from(content.children, block => {
-    if (block.matches('table')) {
-      const headers = Array.from(block.tHead.rows[0].cells, cell => cell.textContent.trim());
-      return Array.from(block.tBodies[0].rows, row =>
-        Array.from(row.cells, (cell, column) => headers[column] + ': ' + cell.textContent.trim()).join('\n')
-      ).join('\n\n');
-    }
-    if (block.matches('.printtotal')) {
-      return Array.from(block.children, row =>
-        Array.from(row.children, cell => cell.textContent.trim()).filter(Boolean).join(' – ')
-      ).join('\n');
-    }
-    return block.innerText.trim();
-  }).filter(Boolean).join('\n\n');
+  if (!printDetails.length && !shareDetails.length) {
+    previewPdf = {number:j.number};
+    void prepareOfferPdf(previewPdf);
+  }
 }
 
-let shareInProgress = false;
-async function sharePreview() {
-  const preview = $('previewOverlay');
-  const content = $('previewContent');
-  if (preview.hidden || $('shareOfferBtn').disabled || shareInProgress) return;
+function closePreview() {
+  previewPdf = null;
+  $('previewOverlay').hidden = true;
+  document.body.classList.remove('settings-open');
+  $('printBtn').focus();
+}
 
-  const opening = content.firstElementChild;
-  const isSamePreview = () => !preview.hidden && content.firstElementChild === opening;
-  const text = offerAsText(content);
-  const data = {title:'Cenová nabídka PUR', text};
-  $('shareStatus').textContent = '';
-  $('shareCopy').hidden = true;
-  shareInProgress = true;
+
+let previewPdf;
+let pdfScripts;
+
+function loadPdfScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = () => {
+      script.remove();
+      reject(new Error('Could not load ' + src));
+    };
+    document.head.append(script);
+  });
+}
+
+async function loadPdfScripts() {
+  for (const directory of ['./pdf/', './public/pdf/']) {
+    try {
+      await loadPdfScript(directory + 'pdfmake.min.js');
+      await loadPdfScript(directory + 'vfs_fonts.js');
+      await loadPdfScript(directory + 'offer-pdf.js');
+      return;
+    } catch {
+      // The repository root and the deployed site use different publish roots.
+    }
+  }
+  throw new Error('Could not load PDF generator');
+}
+
+async function prepareOfferPdf(preview) {
+  const button = $('shareOfferBtn');
+  const status = $('shareStatus');
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  status.textContent = 'Připravuji PDF…';
 
   try {
+    pdfScripts ??= loadPdfScripts().catch(error => {
+      pdfScripts = null;
+      throw error;
+    });
+    await pdfScripts;
+    if (previewPdf !== preview) return;
+
+    const blob = await window.makeOfferPdf($('previewContent'));
+    if (previewPdf !== preview) return;
+    const number = String(preview.number ?? '').trim().replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 60);
+    const filename = 'cenova-nabidka-PUR' + (number ? '-' + number : '') + '.pdf';
+    preview.file = new File([blob], filename, {type:'application/pdf'});
+    status.textContent = '';
+  } catch {
+    if (previewPdf === preview) status.textContent = 'PDF se nepodařilo připravit. Zkuste to znovu.';
+  } finally {
+    if (previewPdf === preview) {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  }
+}
+
+function downloadOfferPdf(file) {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = file.name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+async function sharePreview() {
+  const preview = previewPdf;
+  if (!preview || preview.sharing || $('shareOfferBtn').disabled) return;
+  const status = $('shareStatus');
+  if (!preview.file) {
+    await prepareOfferPdf(preview);
+    if (previewPdf === preview && preview.file) status.textContent = 'PDF je připravené. Stiskněte Sdílet.';
+    return;
+  }
+
+  preview.sharing = true;
+  status.textContent = '';
+  const data = {files:[preview.file]};
+  try {
     try {
-      if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare(data))) {
+      if (typeof navigator.share === 'function' && navigator.canShare?.(data)) {
         await navigator.share(data);
         return;
       }
     } catch (error) {
-      if (error.name === 'AbortError') return;
+      if (error?.name === 'AbortError') return;
     }
-    if (!isSamePreview()) return;
 
-    try {
-      await navigator.clipboard.writeText(text);
-      if (isSamePreview()) $('shareStatus').textContent = 'Text nabídky je zkopírován.';
-    } catch {
-      if (!isSamePreview()) return;
-      const field = $('shareOfferText');
-      field.value = text;
-      $('shareCopy').hidden = false;
-      field.focus();
-      field.select();
-    }
+    if (previewPdf !== preview) return;
+    downloadOfferPdf(preview.file);
+    status.textContent = 'PDF se stahuje.';
   } finally {
-    shareInProgress = false;
+    preview.sharing = false;
   }
 }
 $('shareOfferBtn').onclick=sharePreview;$('printBtn').onclick=openPreview;$('closePreview').onclick=closePreview;$('previewOverlay').addEventListener('click',e=>{if(e.target===$('previewOverlay'))closePreview()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('previewOverlay').hidden){e.preventDefault();closePreview()}});$('doPrint').onclick=()=>{const o=calculate(j,r);if(o.errors.length||missingPrintDetails(o).length)return;offer(o);window.print()};buildForm();render();save();
