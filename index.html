@@ -74,6 +74,11 @@ header .bar,main{max-width:1360px}header{position:sticky;top:0;z-index:10}header
   .shareCopy textarea{font-size:16px}
 }
 @media screen and (max-width:370px){#doPrint svg{display:none}}
+
+#customerLookupStatus{color:#455d66;font-size:12px;line-height:1.3}
+#customerLookupStatus:empty{position:absolute}
+#retryCustomerLookup{align-self:flex-start;text-align:left}
+#retryCustomerLookup[hidden]{display:none}
 </style></head><body><header><div class="bar"><div class="brand">PUR <small>Kalkulačka zakázek</small></div><div class="push"></div><button class="btn primary" id="printBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Náhled</button><button class="btn gear" id="settingsBtn" type="button" title="Nastavení" aria-label="Nastavení"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 3h4l.7 2.8 2 .9 2.5-1.4 2.8 2.8-1.4 2.5.9 2L24 13v-2l-2.8-.7M21 14l-2.8.7-.9 2 1.4 2.5-2.8 2.8-2.5-1.4-2 .9L10 24" style="display:none"/><path d="M9.8 3h4.4l.6 2.5 2 .9 2.2-1.3 2 3.8-2.1 1.5.1 2.2 2 1.6-2 3.8-2.3-1.2-1.9 1-.6 2.5H9.8l-.6-2.5-2-1-2.2 1.2-2-3.8 2-1.6.1-2.2L3 8.9l2-3.8 2.2 1.3 2-.9z"/></svg><span>Nastavení</span></button></div></header>
 <main><div id="jobForm" class="jobform"></div><div class="alert" id="alert" hidden role="status"></div>
 </main>
@@ -95,9 +100,119 @@ function metric(label,value,sub='',cls=''){return `<div class="metric ${cls}"><s
 function render(){const o=calculate(j,r);$('jobTitle').textContent='Výsledky kalkulace';$('jobSpec').textContent=`${unit(j.area,'m²',1)} · ${unit(o.t,'mm')} · ${j.layers===2?j.foam+' + '+j.second:j.foam}`;$('jobMethod').textContent=j.method;let messages=[...o.errors,...o.warnings];$('alert').hidden=!messages.length;$('alert').className='alert'+(o.errors.length?' error':'');$('alert').textContent=messages.join('  ·  ');$('printBtn').disabled=!!o.errors.length;$('hero').innerHTML=metric('Cena bez DPH',money(o.price),'','main')+metric('Cena / m²',money(o.perM,2),'bez DPH')+metric('Cena celkem',money(o.total,2),j.vat)+metric('Příspěvková marže',pct(o.margin),money(o.contribution,2),o.contribution<0?'bad':'');$('material').innerHTML=kv('Čistý objem',unit(o.volume,'m³',2))+kv('Objem nástřiku',unit(o.spray,'m³',2))+kv('Spotřeba celkem',unit(o.kg,'kg',1),'total')+kv('ISO',unit(o.iso,'kg',1))+kv('Polyol',unit(o.poly,'kg',1))+kv('Sudy ISO',unit(o.isoDrums,'ks'))+Object.entries(o.polyDrums||{}).map(([k,v])=>kv('Sudy '+k.split(' ')[0],unit(v,'ks'))).join('')+kv('Nástřiky (min.)',unit(o.passes,'×'))+kv('Tepelný odpor izolace',unit(o.R,'m²K/W',2));$('work').innerHTML=kpi('Denní výkon',unit(o.perf,'m²',1))+kpi('Placené dny',unit(o.days,'dny'))+kpi('Normová doba',unit(o.normDays,'dne',2))+kpi('Pracovníci',nf(j.crew));$('workExtra').innerHTML=kv('Doprava',unit(o.km,'km'))+kv('Fólie / páska',`${unit(o.foil,'m²',1)} / ${unit(o.tape,'bm',1)}`)+kv('Pytle odpadu',unit(o.bags,'ks'));$('costs').innerHTML=(o.costItems||[['Suroviny',NaN],['Posádka',NaN],['Doprava',NaN]]).map(x=>kv(x[0],money(x[1],2))).join('')+kv('Zahrnuté náklady',money(o.cost,2),'total')+kv('Provize z ceny',money(o.commission,2))+kv('Příspěvek',money(o.contribution,2),'total');$('cycles').innerHTML=kpi('Celkem',nf(o.cycles))+kpi('Normový den',nf(o.cyclesDay));$('cycleMethod').textContent=o.cycleMethod||'';$('strategies').innerHTML=[...r.margins.map(x=>x[0]),'Ruční cena'].map((name,i)=>`<div class="strategy ${j.strategy===i+1?'active':''}"><span>${esc(name)}</span><strong>${money(o.prices?.[i])}</strong><small>${money(o.prices?.[i]/j.area,2)}/m²</small></div>`).join('');return o}
 const choice=(a)=>a.map(x=>Array.isArray(x)?x[0]:x);function field(key,label,type='number',opts={}){return {key,label,type,...opts}}const num=(k,l,o)=>field(k,l,'number',o),txt=(k,l,o)=>field(k,l,'text',o),sel=(k,l,options,o)=>field(k,l,'select',{options,...o});function formField(f,scope='job'){const root=scope==='job'?j:r,v=root[f.key],id=scope+'_'+f.key,attrs=`id="${id}" data-scope="${scope}" data-key="${f.key}"`;let control;if(f.type==='select'){control=`<select ${attrs} ${f.numeric?'data-num="1"':''}>${f.options.map(x=>{let [value,label]=Array.isArray(x)?x:[x,x];return `<option value="${esc(value)}" ${String(value)===String(v)?'selected':''}>${esc(label)}</option>`}).join('')}</select>`}else{control=`<input ${attrs} type="${f.type}" ${f.type==='number'?`step="${f.step||'any'}" min="${f.min??0}"`+(f.max!=null?` max="${f.max}"`:''):''} ${f.required?'required':''} value="${esc(v)}" placeholder="${esc(f.placeholder||'')}" ${f.type==='number'?'inputmode="decimal"':''}>`}return `<div class="field ${f.wide?'span'+f.wide:''}" id="wrap_${id}"><label for="${id}">${esc(f.label)}</label>${control}</div>`}function section(name,fields,collapse=false,scope='job'){let body=`<div class="fields">${fields.map(f=>formField(f,scope)).join('')}</div>`;return collapse?`<details class="section"><summary>${esc(name)}</summary>${body}</details>`:`<section class="section"><h3>${esc(name)}</h3>${body}</section>`}
 function table(name,headers,rows,keys,opts={}){return `<details class="section"><summary>${esc(name)}</summary><div class="settingsTable"><table><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((row,i)=>`<tr>${keys.map((k,c)=>{let v=row[k];if(opts.readonly?.includes(k))return `<td>${esc(v)}</td>`;return `<td><input aria-label="${esc(headers[c]+' '+(row.name||row[0]))}" type="number" step="any" min="0" data-scope="table" data-table="${opts.table}" data-row="${i}" data-col="${k}" value="${esc(v)}" ${opts.table==='foams'&&i===1&&k==='ratio'?'readonly':''}></td>`}).join('')}</tr>`).join('')}</tbody></table></div></details>`}
-function buildForm(){let f=r.foams.map(x=>x.name);$('jobForm').innerHTML=section('1 · Základní zadání',[num('area','Plocha (m²)'),num('thick','Tloušťka (mm)'),sel('foam','Pěna',f),sel('method','Aplikace',r.methods),sel('construction','Konstrukce',r.constructions,{wide:2}),sel('condition','Podmínky stavby',choice(r.conditions)),sel('cover','Zakrytí',choice(r.covers)),sel('finish','Dokončení',choice(r.finishes)),sel('strategy','Cenová varianta',[...r.margins.map((x,i)=>[i+1,x[0]]),[5,'Ruční cena']],{numeric:true}),num('manualPrice','Ruční cena (Kč/m²)'),sel('vat','DPH',r.vats)])+section('2 · Zákazník a nabídka',[txt('number','Číslo nabídky'),field('date','Datum nabídky','date',{required:true}),txt('customer','Zákazník / firma',{required:true}),txt('customerAddress','Adresa zákazníka',{wide:2}),txt('customerIco','IČO zákazníka'),txt('customerDic','DIČ zákazníka'),txt('address','Místo realizace',{required:true,wide:2}),txt('contact','Kontakt (telefon / e-mail)',{wide:2}),txt('detail','Upřesnění konstrukce',{wide:3})])+section('3 · Doprava a posádka',[num('distance','Vzdálenost tam (km)'),num('trips','Zpáteční výjezdy',{step:1}),num('crew','Počet pracovníků',{step:1,min:1}),num('paidDays','Placené dny (ručně)',{step:1,min:1,placeholder:'Automaticky'}),num('nights','Noci',{step:1}),num('mealDays','Dny se stravným',{step:1})]);$('form').innerHTML=section('4 · Dodavatel',[txt('supplier','Dodavatel'),txt('supplierAddress','Adresa',{wide:2}),txt('ico','IČO'),txt('dic','DIČ'),txt('phone','Telefon'),txt('email','E-mail'),txt('bank','Bankovní účet'),num('valid','Platnost nabídky (dny)',{step:1})],true,'rates')+section('5 · Pokročilé volby',[sel('thickVariant','Varianta tloušťky',choice(r.variants)),sel('layers','Počet materiálových vrstev',[[1,'1'],[2,'2']],{numeric:true}),num('first','První vrstva (mm)'),sel('second','Druhá pěna',f),num('overlap','Přesah pro ořez (mm)'),num('extra','Procesní přídavek (%)',{max:99.99}),sel('performance','Určení výkonu',['Norma OTZ','Ruční výkon']),num('manualPerf','Ruční výkon (m²/den)'),num('hose','Délka hadice (m)')],true)+section('6 · Ostatní ruční náklady',[num('other','Další náklady (Kč)'),sel('surcharge','Příplatek za nepřipravenost',['Ne','Ano']),num('fixed','Pevná provize / režie (Kč)'),num('commission','Provize z ceny (%)',{max:99.99}),num('foil','Fólie (m²)',{placeholder:'Automaticky'}),num('tape','Páska (bm)',{placeholder:'Automaticky'}),num('bags','Pytle (ks)',{step:1,placeholder:'Automaticky'})],true)+section('7 · Sazby a technické parametry',[num('iso','ISO (Kč/kg)'),num('crewCost','Posádka (Kč/den)'),num('machine','Technologie (Kč/den)'),num('ppe','OOPP (Kč/den)'),num('km','Doprava (Kč/km)'),num('meal','Stravné (Kč/os./den)'),num('hotel','Ubytování (Kč/noc)'),sel('hotelUnit','Ubytování za',['Osoba','Posádka']),num('foilCost','Fólie (Kč/m²)'),num('tapeCost','Páska (Kč/bm)'),num('bagCost','Pytel (Kč/ks)'),num('hours','Pracovní den (h)'),num('bagL','Objem pytle (l)'),num('compression','Stlačení odpadu (×)'),num('surchargeCost','Příplatek (Kč)'),num('isoDrum','Sud ISO (kg)'),num('cycleL','Objem / cyklus (l)'),num('cycleKg','Odhad kg / cyklus')],true,'rates')+table('8 · Parametry pěn',['Pěna','Kód','Kč/kg polyol','kg/m³','λ','Max. mm','ISO %','ISO kg/l','Polyol kg/l','Sud kg'],r.foams,['name','code','price','kg','lam','max','ratio','isoD','polyD','drum'],{table:'foams',readonly:['name','code']})+table('9 · Výkonové normy (m²/den)',['mm','S500 rastr','S500 přesno','S500 volná','H200'],r.norms,[0,1,2,3,4],{table:'norms',readonly:[0]})+table('10 · Koeficienty podmínek',['Podmínky','Koeficient'],r.conditions,[0,1],{table:'conditions',readonly:[0]})+table('11 · Zakrytí',['Zakrytí','Výkon','Fólie m²/m²','Páska bm/m²'],r.covers,[0,1,2,3],{table:'covers',readonly:[0]})+table('12 · Koeficienty dokončení',['Dokončení','Koeficient'],r.finishes,[0,1],{table:'finishes',readonly:[0]})+table('13 · Cílové marže',['Varianta','Marže (%)'],r.margins,[0,1],{table:'margins',readonly:[0]});visibility()}
+function buildForm(){let f=r.foams.map(x=>x.name);$('jobForm').innerHTML=section('1 · Základní zadání',[num('area','Plocha (m²)'),num('thick','Tloušťka (mm)'),sel('foam','Pěna',f),sel('method','Aplikace',r.methods),sel('construction','Konstrukce',r.constructions,{wide:2}),sel('condition','Podmínky stavby',choice(r.conditions)),sel('cover','Zakrytí',choice(r.covers)),sel('finish','Dokončení',choice(r.finishes)),sel('strategy','Cenová varianta',[...r.margins.map((x,i)=>[i+1,x[0]]),[5,'Ruční cena']],{numeric:true}),num('manualPrice','Ruční cena (Kč/m²)'),sel('vat','DPH',r.vats)])+section('2 · Zákazník a nabídka',[txt('customerIco','IČO zákazníka'),txt('customerDic','DIČ zákazníka'),txt('customer','Zákazník / firma',{required:true}),txt('customerAddress','Adresa zákazníka',{wide:2}),txt('number','Číslo nabídky'),field('date','Datum nabídky','date',{required:true}),txt('address','Místo realizace',{required:true,wide:2}),txt('contact','Kontakt (telefon / e-mail)',{wide:2}),txt('detail','Upřesnění konstrukce',{wide:3})])+section('3 · Doprava a posádka',[num('distance','Vzdálenost tam (km)'),num('trips','Zpáteční výjezdy',{step:1}),num('crew','Počet pracovníků',{step:1,min:1}),num('paidDays','Placené dny (ručně)',{step:1,min:1,placeholder:'Automaticky'}),num('nights','Noci',{step:1}),num('mealDays','Dny se stravným',{step:1})]);$('form').innerHTML=section('4 · Dodavatel',[txt('supplier','Dodavatel'),txt('supplierAddress','Adresa',{wide:2}),txt('ico','IČO'),txt('dic','DIČ'),txt('phone','Telefon'),txt('email','E-mail'),txt('bank','Bankovní účet'),num('valid','Platnost nabídky (dny)',{step:1})],true,'rates')+section('5 · Pokročilé volby',[sel('thickVariant','Varianta tloušťky',choice(r.variants)),sel('layers','Počet materiálových vrstev',[[1,'1'],[2,'2']],{numeric:true}),num('first','První vrstva (mm)'),sel('second','Druhá pěna',f),num('overlap','Přesah pro ořez (mm)'),num('extra','Procesní přídavek (%)',{max:99.99}),sel('performance','Určení výkonu',['Norma OTZ','Ruční výkon']),num('manualPerf','Ruční výkon (m²/den)'),num('hose','Délka hadice (m)')],true)+section('6 · Ostatní ruční náklady',[num('other','Další náklady (Kč)'),sel('surcharge','Příplatek za nepřipravenost',['Ne','Ano']),num('fixed','Pevná provize / režie (Kč)'),num('commission','Provize z ceny (%)',{max:99.99}),num('foil','Fólie (m²)',{placeholder:'Automaticky'}),num('tape','Páska (bm)',{placeholder:'Automaticky'}),num('bags','Pytle (ks)',{step:1,placeholder:'Automaticky'})],true)+section('7 · Sazby a technické parametry',[num('iso','ISO (Kč/kg)'),num('crewCost','Posádka (Kč/den)'),num('machine','Technologie (Kč/den)'),num('ppe','OOPP (Kč/den)'),num('km','Doprava (Kč/km)'),num('meal','Stravné (Kč/os./den)'),num('hotel','Ubytování (Kč/noc)'),sel('hotelUnit','Ubytování za',['Osoba','Posádka']),num('foilCost','Fólie (Kč/m²)'),num('tapeCost','Páska (Kč/bm)'),num('bagCost','Pytel (Kč/ks)'),num('hours','Pracovní den (h)'),num('bagL','Objem pytle (l)'),num('compression','Stlačení odpadu (×)'),num('surchargeCost','Příplatek (Kč)'),num('isoDrum','Sud ISO (kg)'),num('cycleL','Objem / cyklus (l)'),num('cycleKg','Odhad kg / cyklus')],true,'rates')+table('8 · Parametry pěn',['Pěna','Kód','Kč/kg polyol','kg/m³','λ','Max. mm','ISO %','ISO kg/l','Polyol kg/l','Sud kg'],r.foams,['name','code','price','kg','lam','max','ratio','isoD','polyD','drum'],{table:'foams',readonly:['name','code']})+table('9 · Výkonové normy (m²/den)',['mm','S500 rastr','S500 přesno','S500 volná','H200'],r.norms,[0,1,2,3,4],{table:'norms',readonly:[0]})+table('10 · Koeficienty podmínek',['Podmínky','Koeficient'],r.conditions,[0,1],{table:'conditions',readonly:[0]})+table('11 · Zakrytí',['Zakrytí','Výkon','Fólie m²/m²','Páska bm/m²'],r.covers,[0,1,2,3],{table:'covers',readonly:[0]})+table('12 · Koeficienty dokončení',['Dokončení','Koeficient'],r.finishes,[0,1],{table:'finishes',readonly:[0]})+table('13 · Cílové marže',['Varianta','Marže (%)'],r.margins,[0,1],{table:'margins',readonly:[0]});prepareCustomerLookup();visibility()}
 function visibility(){const hide=(k,h)=>{let el=$('wrap_job_'+k);if(el)el.hidden=h};hide('first',j.layers!==2);hide('second',j.layers!==2);hide('overlap',j.method!==r.methods[0]);hide('manualPerf',j.performance!=='Ruční výkon');hide('manualPrice',j.strategy!==5)}
-document.addEventListener('input',e=>{let el=e.target,d=el.dataset;if(!d.scope)return;let v=el.type==='number'||d.num?(el.value===''?null:Number(el.value)):el.value;if(d.scope==='table'){r[d.table][+d.row][d.col]=v;if(d.table==='foams'&&+d.row===1&&['isoD','polyD'].includes(d.col)){const f=r.foams[1];f.ratio=pos(f.isoD)&&pos(f.polyD)?100*f.isoD/(f.isoD+f.polyD):null;let ratio=document.querySelector('[data-table="foams"][data-row="1"][data-col="ratio"]');ratio.value=f.ratio??''}}else (d.scope==='job'?j:r)[d.key]=v;visibility();render();save()});function openSettings(){$('settingsOverlay').hidden=false;document.body.classList.add('settings-open');$('settingsBtn').setAttribute('aria-expanded','true')}function closeSettings(){$('settingsOverlay').hidden=true;document.body.classList.remove('settings-open');$('settingsBtn').setAttribute('aria-expanded','false');save();$('settingsBtn').focus()}$('settingsBtn').setAttribute('aria-controls','settings');$('settingsBtn').setAttribute('aria-expanded','false');$('settingsBtn').onclick=openSettings;$('closeSettings').onclick=closeSettings;$('settingsOverlay').addEventListener('click',e=>{if(e.target===$('settingsOverlay'))closeSettings()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settingsOverlay').hidden){e.preventDefault();closeSettings()}});$('reset').onclick=()=>{if(confirm('Obnovit všechny výchozí hodnoty včetně údajů zákazníka a sazeb?')){state=copy(DEFAULT);j=state.job;r=state.rates;j.date=today();buildForm();render();save()}};
+
+const aresFields = ['customer', 'customerAddress', 'customerDic'];
+const aresEndpoint = 'https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/';
+let customerLookupTimer;
+let customerLookupRequest;
+
+function lookupStatus(message, retry = false) {
+  $('customerLookupStatus').textContent = message;
+  $('retryCustomerLookup').hidden = !retry;
+}
+
+function stopCustomerLookup() {
+  clearTimeout(customerLookupTimer);
+  const request = customerLookupRequest;
+  customerLookupRequest = null;
+  request?.abort();
+}
+
+function prepareCustomerLookup() {
+  stopCustomerLookup();
+  const input = $('job_customerIco');
+  input.inputMode = 'numeric';
+  input.setAttribute('aria-describedby', 'customerLookupStatus');
+  $('wrap_job_customerIco').insertAdjacentHTML('beforeend',
+    '<small id="customerLookupStatus" role="status"></small><button class="btn" type="button" id="retryCustomerLookup" hidden>Zkusit znovu</button>');
+  $('retryCustomerLookup').onclick = () => {
+    input.focus();
+    scheduleCustomerLookup(0);
+  };
+  input.addEventListener('blur', () => {
+    const ico = input.value.replace(/\s/g, '');
+    if (ico && !/^\d{8}$/.test(ico)) lookupStatus('Zadejte osm číslic.');
+  });
+}
+
+function updateCustomerField(key, value) {
+  j[key] = value;
+  $('job_' + key).value = value;
+}
+
+function scheduleCustomerLookup(delay = 300) {
+  stopCustomerLookup();
+  const ico = String(j.customerIco ?? '').replace(/\s/g, '');
+  const previous = state.customerAres;
+  if (previous && previous.ico !== ico) {
+    // Drop values from the previous company while retaining manual edits.
+    for (const key of aresFields) {
+      const autoValue = previous.fields?.[key];
+      if (autoValue && j[key] === autoValue) updateCustomerField(key, '');
+    }
+    delete state.customerAres;
+  }
+  lookupStatus('');
+  if (!/^\d{8}$/.test(ico)) return;
+  if (j.customerIco !== ico) updateCustomerField('customerIco', ico);
+  if (state.customerAres?.ico === ico) {
+    lookupStatus('Firma nalezena v ARES.');
+    return;
+  }
+  lookupStatus('Vyhledávám v ARES…');
+  customerLookupTimer = setTimeout(() => loadAresCustomer(ico), delay);
+}
+
+async function loadAresCustomer(ico) {
+  const request = new AbortController();
+  customerLookupRequest = request;
+  const timeout = setTimeout(() => request.abort(), 8000);
+  const isCurrent = () => customerLookupRequest === request && j.customerIco === ico;
+
+  try {
+    const response = await fetch(aresEndpoint + ico, {
+      signal:request.signal, credentials:'omit', referrerPolicy:'no-referrer'
+    });
+    if (!isCurrent()) return;
+    if (response.status === 404) {
+      lookupStatus('ARES toto IČO nenašel. Údaje zadejte ručně.');
+      return;
+    }
+    if (!response.ok) throw new Error('ARES lookup failed');
+    const subject = await response.json();
+    if (!isCurrent()) return;
+    const name = subject?.obchodniJmeno;
+    if (subject?.ico !== ico || typeof name !== 'string' || !name.trim()) {
+      throw new Error('Invalid ARES response');
+    }
+
+    const values = {
+      customer:name,
+      customerAddress:subject.sidlo?.textovaAdresa,
+      customerDic:subject.dic,
+    };
+    const fields = {};
+    for (const key of aresFields) {
+      const value = typeof values[key] === 'string' ? values[key].trim() : '';
+      if (!value || String(j[key] ?? '').trim()) continue;
+      updateCustomerField(key, value);
+      fields[key] = value;
+    }
+    state.customerAres = {ico,fields};
+    lookupStatus(Object.keys(fields).length ? 'Doplněno z ARES.' : 'Firma nalezena v ARES.');
+    render();
+    save();
+  } catch {
+    if (isCurrent()) lookupStatus('ARES je nedostupný. Údaje můžete zadat ručně.', true);
+  } finally {
+    clearTimeout(timeout);
+    if (customerLookupRequest === request) customerLookupRequest = null;
+  }
+}
+
+document.addEventListener('input',e=>{let el=e.target,d=el.dataset;if(!d.scope)return;let v=el.type==='number'||d.num?(el.value===''?null:Number(el.value)):el.value;if(d.scope==='table'){r[d.table][+d.row][d.col]=v;if(d.table==='foams'&&+d.row===1&&['isoD','polyD'].includes(d.col)){const f=r.foams[1];f.ratio=pos(f.isoD)&&pos(f.polyD)?100*f.isoD/(f.isoD+f.polyD):null;let ratio=document.querySelector('[data-table="foams"][data-row="1"][data-col="ratio"]');ratio.value=f.ratio??''}}else (d.scope==='job'?j:r)[d.key]=v;if(d.scope==='job'&&d.key==='customerIco')scheduleCustomerLookup();visibility();render();save()});function openSettings(){$('settingsOverlay').hidden=false;document.body.classList.add('settings-open');$('settingsBtn').setAttribute('aria-expanded','true')}function closeSettings(){$('settingsOverlay').hidden=true;document.body.classList.remove('settings-open');$('settingsBtn').setAttribute('aria-expanded','false');save();$('settingsBtn').focus()}$('settingsBtn').setAttribute('aria-controls','settings');$('settingsBtn').setAttribute('aria-expanded','false');$('settingsBtn').onclick=openSettings;$('closeSettings').onclick=closeSettings;$('settingsOverlay').addEventListener('click',e=>{if(e.target===$('settingsOverlay'))closeSettings()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settingsOverlay').hidden){e.preventDefault();closeSettings()}});$('reset').onclick=()=>{if(confirm('Obnovit všechny výchozí hodnoty včetně údajů zákazníka a sazeb?')){state=copy(DEFAULT);j=state.job;r=state.rates;j.date=today();buildForm();render();save()}};
 function dateFmt(s){if(!s)return '';let d=new Date(s+'T12:00:00');return isNaN(d)?'':d.toLocaleDateString('cs-CZ')}function endDate(s,days){let d=new Date(s+'T12:00:00');d.setDate(d.getDate()+days);return isNaN(d)?'':d.toLocaleDateString('cs-CZ')}function offer(o){let item='Dodávka a aplikace PUR izolace včetně sjednané přípravy a dopravy',tax=j.vat==='Neplátce'?'Dodavatel není plátcem DPH.':j.vat==='Přenesení daňové povinnosti'?'Daň odvede zákazník – přenesení daňové povinnosti.':'DPH '+j.vat;$('offer').innerHTML=`<div class="printhead"><h1>Cenová nabídka</h1><div>Stříkaná tepelná izolace PUR</div><div class="meta">Číslo: ${esc(j.number||'—')} &nbsp; | &nbsp; Vystaveno: ${esc(dateFmt(j.date))} &nbsp; | &nbsp; Platnost do: ${esc(endDate(j.date,r.valid))}</div></div><div class="printcols"><section><strong>Dodavatel</strong><p><b>${esc(r.supplier)}</b></p><p>${esc(r.supplierAddress)}</p><p>IČO: ${esc(r.ico)} ${r.dic?' · DIČ: '+esc(r.dic):''}</p><p>${esc(r.phone)}<br>${esc(r.email)}</p></section><section><strong>Zákazník</strong><p><b>${esc(j.customer)}</b></p>${j.customerAddress?`<p>${esc(j.customerAddress)}</p>`:''}${j.customerIco||j.customerDic?`<p>${j.customerIco?'IČO: '+esc(j.customerIco):''} ${j.customerDic?'DIČ: '+esc(j.customerDic):''}</p>`:''}<p>${esc(j.contact||'')}</p><p><b>Místo realizace:</b> ${esc(j.address)}</p></section></div><section><h2>Rozsah dodávky</h2><p><b>Konstrukce:</b> ${esc(j.construction)}${j.detail?' – '+esc(j.detail):''}</p><p><b>Izolace:</b> ${o.layers.map(l=>esc(l.name)+' · '+unit(l.mm,'mm')).join(' + ')}</p><p><b>Způsob aplikace:</b> ${esc(j.method)} &nbsp; | &nbsp; <b>Plocha:</b> ${unit(j.area,'m²',2)}</p><p><b>Plán realizace:</b> ${unit(o.days,'prac. dnů')} · Termín dle dohody.</p></section><table><thead><tr><th>Položka</th><th>Množství</th><th>Cena / m²</th><th>Celkem bez DPH</th></tr></thead><tbody><tr><td>${esc(item)}</td><td>${unit(j.area,'m²',2)}</td><td>${money(o.perM,2)}</td><td>${money(o.price,2)}</td></tr></tbody></table><div class="printtotal"><div><span>Cena bez DPH</span><strong>${money(o.price,2)}</strong></div><div><span>${esc(tax)}</span><strong>${o.vatRate>0?money(o.vat,2):''}</strong></div><div class="grand"><span>Celkem k úhradě</span><strong>${money(o.total,2)}</strong></div></div><section><h2>Upřesnění</h2><p>Příprava: ${esc(j.cover)}. Dokončení: ${esc(j.finish)}. Tloušťka po případném ořezu.</p><p>Konkrétní skladba, vhodnost podkladu a podmínky realizace se upřesní před objednáním. Platební podmínky budou uvedeny v objednávce.</p></section><p class="end">Bankovní spojení: ${esc(r.bank)}</p>`}
 function missingOffer(o){let missing=[];if(!String(j.customer??'').trim())missing.push(['customer','Zákazník']);if(!String(j.address??'').trim())missing.push(['address','Místo realizace']);if(!j.date||!dateFmt(j.date))missing.push(['date','Datum nabídky']);if(!Number.isFinite(o.vatRate))missing.push(['vat','DPH']);if(!nonneg(r.valid)||!r.supplier||!r.ico)missing.push(['supplier','Údaje dodavatele a platnost']);return missing}
 function openPreview(){const o=calculate(j,r);if(o.errors.length)return;offer(o);$('previewContent').innerHTML=$('offer').innerHTML;const missing=missingOffer(o);$('previewMissing').hidden=!missing.length;$('previewMissing').textContent=missing.length?'Pro tisk a sdílení doplňte: '+missing.map(x=>x[1]).join(', ')+'.':'';$('doPrint').disabled=$('shareOfferBtn').disabled=!!missing.length;$('shareStatus').textContent='';$('shareCopy').hidden=true;$('shareOfferText').value='';$('previewOverlay').hidden=false;document.body.classList.add('settings-open');$('closePreview').focus()}

@@ -1,4 +1,4 @@
-const CACHE = 'pur-pwa-kompaktni-3';
+const CACHE = 'pur-pwa-kompaktni-4';
 const ROOT = new URL('./', self.location.href).href;
 const ASSETS = ['./','./index.html','./manifest.webmanifest','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./icon-maskable.png'];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())); });
