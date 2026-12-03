@@ -48,6 +48,29 @@ Logo (PNG/JPEG do 1 MB), dodavatel a obchodní podmínky se nastavují v Nastave
 Záloha JSON obsahuje nastavení i současnou zakázku včetně zákaznických údajů.
 Tato verze neobsahuje serverový archiv ani synchronizaci mezi zařízeními.
 
+## Odhad realizace
+
+Přímo pod cenou je přehled **Realizace** pro aktuálně vybranou tloušťku:
+
+- **Normový odhad práce**: plocha dělená upraveným denním výkonem. Ukazuje
+  nezaokrouhlenou dobu v dnech a její přepočet na hodiny.
+- **Rezervace posádky**: normová doba zaokrouhlená nahoru na celé dny.
+- **Dny zahrnuté do ceny**: automaticky rezervace posádky, nebo ruční počet
+  dnů v poli pod přehledem. Vymazání pole vrátí automatický výpočet.
+- **Počet pracovníků** a použitý denní výkon posádky.
+
+**Hodiny podle placených dnů** jsou dny zahrnuté do ceny násobené nastavenou
+délkou pracovního dne. Ruční změna těchto dnů upravuje náklady posádky,
+technologie a OOPP; nemění normový odhad ani rezervaci. Při nižším počtu
+dnů proti normovému odhadu aplikace zobrazí varování.
+
+Výchozích 120 m² a 250 mm S500 při výchozích podmínkách znamená přibližně
+1,40 normového dne / 11,2 h, rezervaci 2 dnů a 16 h podle placených dnů.
+Délka pracovního dne v Nastavení slouží pouze k převodu dnů na hodiny;
+nemění denní výkon ani sazby za den. Čas se vztahuje na celou posádku,
+nikoli na součet hodin pracovníků. Cesta, příprava a úklid nejsou rozpočítané
+na samostatné hodiny. Tyto interní odhady se do zákaznické nabídky neexportují.
+
 ## Cenová pravidla
 
 - Výrobní parametry, normy, procesní přídavek a nominální sazby navazují na

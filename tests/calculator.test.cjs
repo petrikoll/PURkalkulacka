@@ -33,7 +33,44 @@ test('retains the original baseline and production estimates', () => {
   assert.equal(result.perf, 85.9248);
   assert.equal(result.kg, 392.04);
   assert.equal(result.bags, 25);
+  assert.ok(Math.abs(result.normDays - 1.3965700240210044) < 1e-12);
+  assert.ok(Math.abs(result.normHours - 11.172560192168035) < 1e-12);
+  assert.equal(result.reserve, 2);
   assert.equal(result.days, 2);
+  assert.equal(result.hours, 16);
+});
+
+test('manual paid days change costed time without changing the normative estimate or reservation', () => {
+  const baseline = calculate(job(), rates());
+  for (const [paidDays, expectedCost] of [[1, 45146.38], [3, 62446.38]]) {
+    const result = calculate(job({ paidDays }), rates());
+    assertValid(result);
+    assert.equal(result.normDays, baseline.normDays);
+    assert.equal(result.normHours, baseline.normHours);
+    assert.equal(result.reserve, 2);
+    assert.equal(result.days, paidDays);
+    assert.equal(result.hours, paidDays * 8);
+    assert.equal(result.cost, expectedCost);
+    assert.notEqual(result.price, baseline.price);
+    assert.deepEqual(result.warnings, paidDays === 1
+      ? ['Plán placených dnů je nižší než normový odhad.'] : []);
+  }
+});
+
+test('working-day length converts hours without changing daily performance or costs', () => {
+  const baseline = calculate(job(), rates());
+  const settings = rates();
+  settings.hours = 6;
+  const result = calculate(job(), settings);
+  assertValid(result);
+  assert.equal(result.perf, baseline.perf);
+  assert.equal(result.normDays, baseline.normDays);
+  assert.ok(Math.abs(result.normHours - 8.379420144126026) < 1e-12);
+  assert.equal(result.reserve, 2);
+  assert.equal(result.days, 2);
+  assert.equal(result.hours, 12);
+  assert.deepEqual(result.costItems, baseline.costItems);
+  assert.equal(result.price, baseline.price);
 });
 
 test('requires only the coverage coefficients used by automatic quantities', () => {
@@ -142,7 +179,15 @@ test('leaves differences unavailable if the selected thickness is invalid', () =
 test('preserves the two-layer calculation and requires manual performance there', () => {
   const settings = rates();
   const input = job({ layers: 2 });
-  assert.deepEqual(calculate(input, settings).errors, ['Zadejte ruční denní výkon v pokročilých volbách.']);
+  for (const invalidInput of [input, ...[null, 0, NaN].map(manualPerf => ({
+    ...input, performance: 'Ruční výkon', manualPerf,
+  }))]) {
+    const invalid = calculate(invalidInput, settings);
+    assert.deepEqual(invalid.errors, ['Zadejte ruční denní výkon v pokročilých volbách.']);
+    for (const field of ['normDays', 'normHours', 'reserve', 'days', 'hours']) {
+      assert.equal(Number.isFinite(invalid[field]), false, field);
+    }
+  }
   const manual = { ...input, performance: 'Ruční výkon', manualPerf: 90 };
   const result = calculate(manual, settings);
   assertValid(result);

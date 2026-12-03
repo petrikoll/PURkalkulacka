@@ -45,6 +45,55 @@ test('Ctrl+P builds fresh values, invalid input never prints an old offer', () =
   assert.ok(!compact(app.printed.at(-1)).includes(String(newPrice)));
 });
 
+test('main realization summary separates normative time, reservation and editable costed days', () => {
+  const app = appHarness();
+  const summary = app.document.getElementById('realizationSummary');
+  const values = () => [...summary.querySelectorAll('.metric strong')].map(element => compact(element.textContent));
+  assert.equal(summary.closest('main')?.id, 'workspace');
+  assert.equal(app.document.getElementById('settingsOverlay').hidden, true);
+  assert.equal(app.document.querySelectorAll('#job_paidDays').length, 1);
+  assert.equal(app.document.getElementById('job_paidDays').closest('section'), summary);
+  assert.deepEqual(values(), ['11,2h', '2dny', '2dny', '2']);
+  assert.ok(compact(summary.textContent).includes('1,4dnepři8h/den'));
+  assert.ok(compact(summary.textContent).includes('Hodinypodleplacenýchdnů:16h'));
+
+  app.input('job_paidDays', '3');
+  assert.deepEqual(values(), ['11,2h', '2dny', '3dny', '2']);
+  assert.ok(compact(summary.textContent).includes('Hodinypodleplacenýchdnů:24h'));
+  assert.equal(JSON.parse(app.stored.get(KEYS.draft)).job.paidDays, 3);
+  assert.notEqual(price(app), 86880);
+  app.input('job_paidDays', '');
+  assert.deepEqual(values(), ['11,2h', '2dny', '2dny', '2']);
+  assert.equal(app.read('j.paidDays'), null);
+  assert.equal(price(app), 86880);
+
+  app.input('rates_hours', '6');
+  assert.deepEqual(values(), ['8,4h', '2dny', '2dny', '2']);
+  assert.ok(compact(summary.textContent).includes('Hodinypodleplacenýchdnů:12h'));
+  assert.equal(price(app), 86880);
+  app.input('rates_hours', '8');
+  app.document.querySelector('button[data-variant]').click();
+  assert.deepEqual(values(), ['9,5h', '2dny', '2dny', '2']);
+  assert.equal(price(app), 79080);
+});
+
+test('unavailable performance clears work-time estimates and manual performance restores them', () => {
+  const app = appHarness();
+  const summary = app.document.getElementById('realizationSummary');
+  const values = () => [...summary.querySelectorAll('.metric strong')].map(element => compact(element.textContent));
+  app.input('job_crew', '1');
+  assert.deepEqual(values(), ['—', '—', '—', '1']);
+  assert.ok(!compact(summary.textContent).includes('11,2h'));
+  assert.ok(!compact(summary.textContent).includes('16h'));
+  assert.match(summary.textContent, /Zkontrolujte zadání zakázky/);
+  app.input('job_performance', 'Ruční výkon');
+  app.input('job_manualPerf', '100');
+  assert.deepEqual(values(), ['9,6h', '2dny', '2dny', '1']);
+  app.read('openPreview()');
+  assert.doesNotMatch(app.document.getElementById('previewContent').textContent,
+    /Normový odhad práce|Rezervace posádky|Dny zahrnuté do ceny|Hodiny podle placených dnů/);
+});
+
 test('visible preview and PDF use the same frozen model while native print after closing uses new data', async () => {
   const app = appHarness();
   canShare(app);

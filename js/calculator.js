@@ -375,6 +375,7 @@
       return output;
     }
     output.normDays = area / output.perf;
+    output.normHours = output.normDays * rates.hours;
     output.reserve = ceil(output.normDays);
     output.days = isBlank(job.paidDays) ? output.reserve : job.paidDays;
     output.hours = output.days * rates.hours;

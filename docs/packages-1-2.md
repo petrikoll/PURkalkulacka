@@ -5,6 +5,18 @@ offline provoz, nová nabídka se zachováním nastavení) a balíček 2
 (porovnání tlouštěk, souhrnná/podrobná nabídka, alternativy v PDF,
 vysvětlení strategií, upravitelné podmínky a firemní hlavička/logo).
 
+## Následně schválené doplnění: přehled realizace
+
+Uživatel schválil zobrazení realizace přímo na hlavní obrazovce samostatné
+testovací verze. Přehled odděluje normový čas (`normDays` a `normHours`),
+rezervaci posádky v celých dnech (`reserve`) a dny zahrnuté do ceny (`days`).
+`normHours = normDays × rates.hours`; původní `hours = days × rates.hours`
+zůstává zachováno a zobrazuje se jako „Hodiny podle placených dnů“.
+Ruční pole pro dny v ceně je přímo u přehledu. Vymazání vrací automatiku.
+Normy, sazby, cenová pravidla a obsah zákaznických dokumentů se nemění.
+Změna má být součástí stejného PR a nasazená pouze do oddělené testovací
+instance, bez sloučení do hlavní větve a bez změny stávající produkce.
+
 ## Global Constraints
 
 - Statická aplikace bez povinného sestavení a bez nových runtime závislostí.

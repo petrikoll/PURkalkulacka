@@ -1157,6 +1157,59 @@ textarea {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.realizationSummary {
+  margin-bottom: 12px;
+}
+.realizationSummary h2 {
+  padding: 10px 14px;
+  font-size: 16px;
+}
+.realizationMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.realizationMetrics .metric {
+  padding: 12px 14px;
+}
+.realizationMetrics .metric span,
+.realizationMetrics .metric small,
+.realizationControls .field label,
+.realizationControls .fieldHelp {
+  font-size: 14px;
+}
+.realizationMetrics .metric strong {
+  margin: 3px 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.realizationMetrics .metric small {
+  display: block;
+}
+.realizationControls {
+  display: grid;
+  grid-template-columns: minmax(240px, 360px) minmax(0, 1fr);
+  gap: 12px 24px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  background: #f8fafb;
+}
+.realizationControls .field input {
+  min-height: 40px;
+  max-width: 240px;
+  font-size: 16px;
+}
+.realizationControls p {
+  align-self: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 62ch;
+}
+@media screen and (min-width: 1051px) {
+  .jobform .section:nth-child(3) .fields {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
 .comparisonSection {
   margin: 20px 0 16px;
 }
@@ -1307,13 +1360,13 @@ textarea {
   .variantCards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .summaryPrices {
+  .summaryPrices, .realizationMetrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .summaryPrices .metric:nth-child(2) {
+  .summaryPrices .metric:nth-child(2), .realizationMetrics .metric:nth-child(2) {
     border-right: 0;
   }
-  .summaryPrices .metric:nth-child(-n+2) {
+  .summaryPrices .metric:nth-child(-n+2), .realizationMetrics .metric:nth-child(-n+2) {
     border-bottom: 1px solid var(--line);
   }
 }
@@ -1337,6 +1390,12 @@ textarea {
   }
   .summaryHeading h1 {
     font-size: 16px;
+  }
+  .realizationControls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .realizationMetrics .metric {
+    padding: 10px 11px;
   }
   .variantCards {
     gap: 7px;

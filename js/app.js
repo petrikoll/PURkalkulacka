@@ -11,6 +11,11 @@ const nf = (value, digits = 0) => Number.isFinite(value)
 const money = (value, digits = 2) => Number.isFinite(value) ? nf(value, digits) + ' Kč' : '—';
 const pct = value => Number.isFinite(value) ? nf(value * 100, 1) + ' %' : '—';
 const unit = (value, suffix, digits = 0) => Number.isFinite(value) ? nf(value, digits) + ' ' + suffix : '—';
+const workDays = (value, digits = 0) => {
+  if (!Number.isFinite(value)) return '—';
+  const form = new Intl.PluralRules('cs-CZ', { maximumFractionDigits: digits }).select(value);
+  return nf(value, digits) + ' ' + ({ one: 'den', few: 'dny', many: 'dne', other: 'dnů' })[form];
+};
 const millimetres = new Intl.NumberFormat('cs-CZ', { maximumSignificantDigits: 21 });
 const thickness = value => Number.isFinite(value) ? millimetres.format(value) + ' mm' : '—';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -67,10 +72,11 @@ function render() {
     + kv('Sudy ISO', unit(o.isoDrums, 'ks'))
     + Object.entries(o.polyDrums || {}).map(([key, value]) => kv('Sudy ' + key.split(' ')[0], unit(value, 'ks'))).join('')
     + kv('Nástřiky (min.)', unit(o.passes, '×')) + kv('Tepelný odpor izolace', unit(o.R, 'm²K/W', 2));
-  $('work').innerHTML = kpi('Denní výkon', unit(o.perf, 'm²', 1)) + kpi('Placené dny', unit(o.days, 'dny'))
-    + kpi('Normová doba', unit(o.normDays, 'dne', 2)) + kpi('Pracovníci', nf(j.crew));
-  $('workExtra').innerHTML = kv('Doprava', unit(o.km, 'km')) + kv('Plán hodin', unit(o.hours, 'h', 1))
+  $('work').innerHTML = kpi('Denní výkon', unit(o.perf, 'm²/den', 1)) + kpi('Dny zahrnuté do ceny', workDays(o.days))
+    + kpi('Normová doba', workDays(o.normDays, 2)) + kpi('Pracovníci', nf(j.crew));
+  $('workExtra').innerHTML = kv('Doprava', unit(o.km, 'km')) + kv('Hodiny podle placených dnů', unit(o.hours, 'h', 1))
     + kv('Fólie / páska', `${unit(o.foil, 'm²', 1)} / ${unit(o.tape, 'bm', 1)}`) + kv('Pytle odpadu', unit(o.bags, 'ks'));
+  renderRealization(o);
   $('costs').innerHTML = (o.costItems || []).map(row => kv(row[0], money(row[1]))).join('')
     + kv('Zahrnuté náklady', money(o.cost), 'total') + kv('Provize z ceny', money(o.commission)) + kv('Příspěvek', money(o.contribution), 'total');
   $('cycles').innerHTML = kpi('Celkem', nf(o.cycles)) + kpi('Normový den', nf(o.cyclesDay));
@@ -80,6 +86,20 @@ function render() {
   ).join('');
   renderComparison(o);
   return o;
+}
+
+function renderRealization(o) {
+  const valid = !o.errors.length;
+  const value = key => valid ? o[key] : NaN;
+  const dayLength = valid ? `${nf(r.hours, 2)} h/den` : '';
+  $('realizationMetrics').innerHTML = metric('Normový odhad práce', unit(value('normHours'), 'h', 1),
+    valid ? `${workDays(o.normDays, 2)} při ${dayLength}` : 'Zkontrolujte zadání zakázky.')
+    + metric('Rezervace posádky', workDays(value('reserve')), 'Celé dny podle normového odhadu')
+    + metric('Dny zahrnuté do ceny', workDays(value('days')),
+      valid ? `Hodiny podle placených dnů: ${unit(o.hours, 'h', 1)}` : '')
+    + metric('Počet pracovníků', nf(j.crew),
+      valid ? `Denní výkon: ${unit(o.perf, 'm²/den', 1)}` : '');
+  $('job_paidDays').placeholder = valid ? `Automaticky: ${workDays(o.reserve)}` : 'Automaticky';
 }
 
 function strategyDescription() {
@@ -161,6 +181,10 @@ function table(name, headers, rows, keys, options = {}) {
 
 function buildForm() {
   const foams = r.foams.map(foam => foam.name);
+  $('paidDaysControl').innerHTML = formField(num('paidDays', 'Dny zahrnuté do ceny (ručně)', {
+    step: 1, min: 1, placeholder: 'Automaticky',
+    note: 'Prázdné pole převezme rezervaci posádky. Ruční počet dnů mění náklady.',
+  }));
   $('jobForm').innerHTML = section('1 · Základní zadání', [
     num('area', 'Plocha (m²)', { required: true }),
     num('thick', 'Výchozí tloušťka (mm)', { required: true }),
@@ -180,7 +204,6 @@ function buildForm() {
   ]) + section('3 · Doprava a posádka', [
     num('distance', 'Vzdálenost tam (km)'), num('trips', 'Zpáteční výjezdy', { step: 1 }),
     num('crew', 'Počet pracovníků', { step: 1, min: 1 }),
-    num('paidDays', 'Placené dny (ručně)', { step: 1, min: 1, placeholder: 'Automaticky' }),
     num('nights', 'Noci', { step: 1 }), num('mealDays', 'Dny se stravným', { step: 1 }),
   ]);
   $('offerOptions').innerHTML = section('Podoba nabídky', [
