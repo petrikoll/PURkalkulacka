@@ -1,10 +1,13 @@
 'use strict';
 const test = require('node:test');
+const { afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { parseHTML } = require('linkedom');
 const { createController, KEY_STORAGE_KEY } = require('../js/routing.js');
 const { findExactMunicipality } = require('../js/maps.js');
 const { DEFAULT, calculate } = require('../js/calculator.js');
+const controllers = [];
+afterEach(() => { for (const controller of controllers.splice(0)) controller.attach(); });
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => {
@@ -32,11 +35,12 @@ const initialState = () => ({
   rates: { originAddress: 'Jeseník' },
 });
 
-function harness({ state = initialState(), key = 'fixture-map-key', storage, overrides = {} } = {}) {
+function harness({ state = initialState(), key = 'fixture-map-key', storage, overrides = {}, details = true } = {}) {
   const { window, document } = parseHTML(`<html><body>
     <input id="job_address"><input id="job_distance" type="number"><input id="rates_originAddress">
     <button id="calculateRoute" type="button">Spočítat trasu</button>
     <span id="routeOriginName"></span><p id="routeStatus"></p><div id="routeCandidates"></div>
+    ${details ? '<p id="routeDetailsText"></p><p id="routeWarning" hidden></p>' : ''}
     <details id="mapySettings"><input id="mapyApiKey"><button id="saveMapyKey" type="button">Uložit</button>
     <button id="removeMapyKey" type="button" hidden>Odebrat</button><p id="mapyKeyStatus"></p></details>
     </body></html>`);
@@ -68,8 +72,10 @@ function harness({ state = initialState(), key = 'fixture-map-key', storage, ove
   });
   const get = id => document.getElementById(id);
   controller.attach();
+  controllers.push(controller);
   return {
     document, window, controller, calls, stored, get,
+    routeText: () => ['routeStatus', 'routeDetailsText', 'routeWarning'].map(id => get(id)?.textContent || '').filter(Boolean).join(' '),
     get state() { return currentState; },
     replaceState(value) { currentState = value; },
     input(scope, field, value) {
@@ -78,10 +84,8 @@ function harness({ state = initialState(), key = 'fixture-map-key', storage, ove
       controller.handleInput(scope, field);
       controller.render();
     },
-    select(id, value) {
-      for (const option of get(id).querySelectorAll('option')) option.selected = option.value === value;
-      get(id).dispatchEvent(new window.Event('change', { bubbles: true }));
-    },
+    choose(role, index) { document.querySelector(`[data-route-role="${role}"][data-route-index="${index}"]`).click(); },
+    enter(id = 'job_address') { get(id).dispatchEvent(Object.assign(new window.Event('keydown', { bubbles: true, cancelable: true }), { key: 'Enter' })); },
     saveKey(value) { get('mapyApiKey').value = value; get('saveMapyKey').click(); },
   };
 }
@@ -108,8 +112,9 @@ test('routing preserves the metre boundary, saves verified endpoints and shows t
   assert.equal(app.get('job_distance').value, '100.001');
   assert.equal(app.get('routeStatus').dataset.source, 'mapy');
   assert.equal(app.get('routeStatus').dataset.state, 'ready');
-  assert.match(app.get('routeStatus').textContent, /Jeseník, Česko → Olomouc, Česko; 100,001 km/);
-  assert.match(app.get('routeStatus').textContent, /1 h 31 min/);
+  assert.equal(app.get('routeStatus').textContent, 'Mapy.com · Olomouc, Česko · asi 1 h 31 min');
+  assert.match(app.get('routeDetailsText').textContent, /Jeseník, Česko → Olomouc, Česko; 100,001 km/);
+  assert.equal(app.get('routeWarning').hidden, true);
   assert.equal(app.get('calculateRoute').disabled, false);
   assert.equal(app.calls.changes.length, 2);
   assert.ok(app.calls.changes.every(value => !value.includes('fixture-map-key')));
@@ -117,7 +122,7 @@ test('routing preserves the metre boundary, saves verified endpoints and shows t
 
 test('without a key the controller opens settings without making calls or clearing manual km', async () => {
   const app = harness({ key: '' });
-  assert.match(app.get('routeStatus').textContent, /Vzdálenost zadaná ručně\. Pro Mapy.com vložte klíč v Nastavení\./);
+  assert.match(app.routeText(), /Vzdálenost zadaná ručně\. Pro Mapy.com vložte klíč v Nastavení\./);
   await app.controller.requestRoute();
   assert.equal(app.calls.openSettings, 1);
   assert.equal(app.get('mapySettings').open, true);
@@ -139,6 +144,7 @@ test('keys remain in the separate storage slot and never refill DOM or serializa
   assert.equal(app.get('removeMapyKey').hidden, false);
   assert.equal(app.get('removeMapyKey').disabled, false);
   assert.equal(JSON.stringify(app.state), before);
+  assert.equal(app.calls.geocode.length, 0, 'saving a key must preserve explicitly entered manual km');
   assert.doesNotMatch(app.document.documentElement.outerHTML, /synthetic-new-key/);
   app.controller.render();
   app.controller.attach();
@@ -178,7 +184,7 @@ test('blocked storage supports a session-only key and displays no raw storage er
   assert.doesNotMatch(JSON.stringify(app.state), /synthetic-session-key/);
 });
 
-test('ambiguous destinations require explicit selection and candidate text cannot create HTML', async () => {
+test('one click on an ambiguous destination immediately calculates its route and candidate text cannot create HTML', async () => {
   const first = candidate('Dlouhá 1', 17.1, 49.5, { type: 'regional.address', label: 'adresa', location: 'Obec A' });
   const second = candidate('<img src=x onerror=alert(1)>', 17.2, 49.6, {
     type: 'regional.address', label: '<script>bad</script>', location: 'Obec B & okolí',
@@ -187,15 +193,13 @@ test('ambiguous destinations require explicit selection and candidate text canno
   await app.controller.requestRoute();
   assert.equal(app.calls.route.length, 0);
   assert.equal(app.get('routeCandidates').hidden, false);
-  assert.equal(app.get('mapyOriginCandidate').value, '0');
-  assert.equal(app.get('mapyDestinationCandidate').value, '');
+  assert.equal(app.document.querySelectorAll('[data-route-role="origin"]').length, 0);
+  assert.equal(app.document.querySelectorAll('[data-route-role="destination"]').length, 2);
+  assert.equal(app.document.querySelectorAll('#routeCandidates select').length, 0);
+  assert.equal(app.get('confirmRouteCandidates'), null);
   assert.equal(app.document.querySelector('#routeCandidates img'), null);
   assert.equal(app.document.querySelector('#routeCandidates script'), null);
-  app.get('confirmRouteCandidates').click();
-  assert.match(app.get('routeStatus').textContent, /Vyberte výchozí město i místo zakázky/);
-  assert.equal(app.calls.route.length, 0);
-  app.select('mapyDestinationCandidate', '1');
-  app.get('confirmRouteCandidates').click();
+  app.choose('destination', '1');
   await settle();
   assert.equal(app.calls.route.length, 1);
   assert.deepEqual(app.calls.route[0].end, second.position);
@@ -209,13 +213,12 @@ test('a different municipality is never silently selected even if it is the only
   const app = harness({ overrides: { geocode: async (_query, options) => options.municipalitiesOnly ? [different] : [destination()] } });
   await app.controller.requestRoute();
   assert.equal(app.calls.route.length, 0);
-  assert.equal(app.get('mapyOriginCandidate').value, '');
-  assert.equal(app.get('mapyDestinationCandidate').value, '0');
-  app.select('mapyOriginCandidate', '0');
-  app.get('confirmRouteCandidates').click();
+  assert.equal(app.document.querySelectorAll('[data-route-role="origin"]').length, 1);
+  assert.equal(app.document.querySelectorAll('[data-route-role="destination"]').length, 0);
+  app.choose('origin', '0');
   await settle();
   assert.equal(app.calls.route.length, 1);
-  assert.match(app.get('routeStatus').textContent, /Jeseník nad Odrou/);
+  assert.match(app.routeText(), /Jeseník nad Odrou/);
 });
 
 test('latest address wins over a late response to the previous route', async () => {
@@ -234,7 +237,7 @@ test('latest address wins over a late response to the previous route', async () 
   await pending;
   assert.equal(app.state.job.distance, 98.765);
   assert.equal(app.state.job.route.destinationQuery, 'Brno');
-  assert.doesNotMatch(app.get('routeStatus').textContent, /555/);
+  assert.doesNotMatch(app.routeText(), /555/);
   assert.equal(app.calls.changes.length, 3);
 });
 
@@ -256,7 +259,7 @@ test('manual km cancel routing and a late success or failure cannot replace them
     assert.equal(app.get('job_distance').value, '42.125');
     assert.equal(app.get('routeStatus').dataset.state, 'manual');
     assert.equal(app.get('calculateRoute').disabled, false);
-    assert.doesNotMatch(app.get('routeStatus').textContent, /odmítly|secret-key/);
+    assert.doesNotMatch(app.routeText(), /odmítly|secret-key/);
   });
 });
 
@@ -289,7 +292,7 @@ test('changing the origin invalidates a Mapy route but preserves deliberate manu
   assert.equal(app.state.job.distance, null);
   assert.deepEqual(app.state.job.route, blankRoute());
   assert.equal(app.get('routeOriginName').textContent, 'Praha');
-  assert.doesNotMatch(app.get('routeStatus').textContent, /100,001/);
+  assert.doesNotMatch(app.routeText(), /100,001/);
   app.input('job', 'distance', 25);
   app.input('rates', 'originAddress', 'Brno');
   assert.equal(app.state.job.distance, 25);
@@ -307,9 +310,14 @@ test('key replacement cancels an active request and only the new key is used nex
   assert.equal(app.calls.route[0].options.signal.aborted, true);
   old.resolve(result(999999));
   await pending;
-  assert.equal(app.state.job.distance, null);
-  await app.controller.requestRoute();
+  await settle();
+  assert.equal(app.state.job.distance, 55, 'saving the replacement key retries the still missing route automatically');
   assert.equal(app.calls.route[1].options.apiKey, 'replacement-fixture-key');
+  assert.equal(app.calls.route.length, 2);
+  assert.doesNotMatch(JSON.stringify(app.state), /replacement-fixture-key/);
+  /* An explicit later click remains a deliberate refresh. */
+  await app.controller.requestRoute();
+  assert.equal(app.calls.route[2].options.apiKey, 'replacement-fixture-key');
   assert.equal(app.state.job.distance, 55);
   assert.doesNotMatch(JSON.stringify(app.state), /replacement-fixture-key/);
 });
@@ -345,14 +353,14 @@ test('persisted route renders without fetching and invalidated persisted route c
   assert.equal(restored.calls.geocode.length, 0);
   assert.equal(restored.state.job.distance, 100.001);
   assert.equal(restored.get('routeStatus').dataset.state, 'warning');
-  assert.match(restored.get('routeStatus').textContent, /omezeným přístupem/);
+  assert.match(restored.get('routeWarning').textContent, /omezeným přístupem/);
   const differentAddress = structuredClone(saved);
   differentAddress.job.address = 'Praha';
   const invalid = harness({ state: differentAddress });
   assert.equal(invalid.state.job.distance, null);
   assert.deepEqual(invalid.state.job.route, blankRoute());
   assert.equal(invalid.calls.geocode.length, 0);
-  assert.doesNotMatch(invalid.get('routeStatus').textContent, /100,001|omezeným přístupem/);
+  assert.doesNotMatch(invalid.routeText(), /100,001|omezeným přístupem/);
   const roundedDistance = structuredClone(saved);
   roundedDistance.job.distance = 100;
   assert.equal(harness({ state: roundedDistance }).state.job.distance, null);
@@ -376,11 +384,11 @@ test('a failed refresh restores the verified saved route and price with an expli
   assert.deepEqual(JSON.parse(app.calls.changes.at(-1)).job, previous);
   assert.equal(app.get('job_distance').value, '100.001');
   assert.equal(app.get('routeStatus').dataset.state, 'warning');
-  assert.match(app.get('routeStatus').textContent, /Načtení se nezdařilo; ponechána poslední uložená vzdálenost 100,001 km/);
-  assert.match(app.get('routeStatus').textContent, /jsou nedostupné/);
-  assert.match(app.get('routeStatus').textContent, /Jeseník, Česko → Olomouc, Česko/);
-  assert.match(app.get('routeStatus').textContent, /omezeným přístupem/);
-  assert.doesNotMatch(app.get('routeStatus').textContent, /private-error-key/);
+  assert.match(app.get('routeWarning').textContent, /Načtení se nezdařilo; ponechána poslední uložená vzdálenost 100,001 km/);
+  assert.match(app.routeText(), /jsou nedostupné/);
+  assert.match(app.routeText(), /Jeseník, Česko → Olomouc, Česko/);
+  assert.match(app.routeText(), /omezeným přístupem/);
+  assert.doesNotMatch(app.routeText(), /private-error-key/);
   assert.equal(app.calls.changes.length, 4, 'the restored result must be saved after the failed refresh');
 });
 
@@ -395,8 +403,8 @@ test('failure for an actually changed address never restores the earlier route',
   await app.controller.requestRoute();
   assert.equal(app.state.job.distance, null);
   assert.deepEqual(app.state.job.route, blankRoute());
-  assert.match(app.get('routeStatus').textContent, /jsou nedostupné/);
-  assert.doesNotMatch(app.get('routeStatus').textContent, /ponechána|100,001/);
+  assert.match(app.routeText(), /jsou nedostupné/);
+  assert.doesNotMatch(app.routeText(), /ponechána|100,001/);
 });
 
 test('a delayed refresh failure cannot restore old data over a later edit or another job', async t => {
@@ -424,7 +432,7 @@ test('a delayed refresh failure cannot restore old data over a later edit or ano
     await pending;
     assert.deepEqual(app.state, afterEdit);
     assert.equal(app.calls.changes.length, saves, 'a stale failure must not save its rollback');
-    assert.doesNotMatch(app.get('routeStatus').textContent, /ponechána|100,001|private-error-key/);
+    assert.doesNotMatch(app.routeText(), /ponechána|100,001|private-error-key/);
   });
 });
 
@@ -443,8 +451,8 @@ test('empty results and API errors stay Czech, sanitized, and leave the distance
     await app.controller.requestRoute();
     assert.equal(app.state.job.distance, null);
     assert.equal(app.calls.route.length, 0);
-    assert.match(app.get('routeStatus').textContent, message);
-    assert.doesNotMatch(app.get('routeStatus').textContent, /private-api-key/);
+    assert.match(app.routeText(), message);
+    assert.doesNotMatch(app.routeText(), /private-api-key/);
     assert.equal(app.get('calculateRoute').disabled, false);
     assert.equal(app.get('routeStatus').getAttribute('aria-busy'), 'false');
   });
@@ -461,7 +469,231 @@ test('malformed adapter responses cannot enter job distance or persisted route m
     await app.controller.requestRoute();
     assert.equal(app.state.job.distance, null);
     assert.deepEqual(app.state.job.route, blankRoute());
-    assert.match(app.get('routeStatus').textContent, /neplatné údaje/);
+    assert.match(app.routeText(), /neplatné údaje/);
     assert.equal(app.calls.changes.length, 1);
   });
+});
+
+test('typing waits 650 ms after the last edit and an exact city resolves without a click', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const exact = candidate('Brno', 16.607, 49.195);
+  const district = candidate('Brno-střed', 16.61, 49.19, { type: 'regional.municipality_part' });
+  const street = candidate('Brno', 15.9, 49.7, { type: 'regional.street' });
+  const app = harness({ overrides: { geocode: async (_query, options) => options.municipalitiesOnly
+    ? [origin()] : [district, street, exact] } });
+  const previousPrice = calculate({ ...structuredClone(DEFAULT.job), ...app.state.job },
+    { ...structuredClone(DEFAULT.rates), ...app.state.rates }).price;
+  app.input('job', 'address', 'B');
+  t.mock.timers.tick(1000);
+  app.input('job', 'address', 'Br');
+  t.mock.timers.tick(1000);
+  assert.equal(app.calls.geocode.length, 0);
+  app.input('job', 'address', 'Brn');
+  t.mock.timers.tick(649);
+  assert.equal(app.calls.geocode.length, 0);
+  app.input('job', 'address', 'Brno');
+  assert.equal(app.get('routeStatus').textContent, 'Načítám adresu…');
+  t.mock.timers.tick(649);
+  assert.equal(app.calls.geocode.length, 0);
+  t.mock.timers.tick(1);
+  await settle();
+  assert.equal(app.calls.geocode.length, 2);
+  assert.equal(app.calls.route.length, 1);
+  assert.deepEqual(app.calls.route[0].end, exact.position);
+  assert.equal(app.get('routeCandidates').hidden, true);
+  assert.equal(app.state.job.distance, 100.001);
+  assert.equal(app.state.job.route.destinationName, 'Brno, Česko');
+  const calculated = calculate({ ...structuredClone(DEFAULT.job), ...app.state.job },
+    { ...structuredClone(DEFAULT.rates), ...app.state.rates });
+  assert.deepEqual(calculated.errors, []);
+  assert.ok(Number.isFinite(calculated.price));
+  assert.notEqual(calculated.price, previousPrice);
+  t.mock.timers.tick(2000);
+  await settle();
+  assert.equal(app.calls.route.length, 1);
+});
+
+test('typing, blur and Enter without a key make no automatic requests and do not open settings', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const app = harness({ key: '' });
+  app.input('job', 'address', 'Brno');
+  t.mock.timers.tick(5000);
+  app.get('job_address').dispatchEvent(new app.window.Event('blur'));
+  app.enter();
+  await settle();
+  assert.equal(app.calls.geocode.length, 0);
+  assert.equal(app.calls.route.length, 0);
+  assert.equal(app.calls.openSettings, 0);
+});
+
+test('blur, Enter and the explicit button flush the pending lookup without duplicate paid calls', async t => {
+  for (const trigger of ['blur', 'Enter', 'button']) await t.test(trigger, async sub => {
+    sub.mock.timers.enable({ apis: ['setTimeout'] });
+    const gate = deferred();
+    const app = harness({ overrides: { route: () => gate.promise } });
+    app.input('job', 'address', 'Olomouc');
+    sub.mock.timers.tick(200);
+    assert.equal(app.get('calculateRoute').disabled, false);
+    if (trigger === 'blur') app.get('job_address').dispatchEvent(new app.window.Event('blur'));
+    else if (trigger === 'Enter') app.enter();
+    else app.get('calculateRoute').click();
+    app.get('job_address').dispatchEvent(new app.window.Event('blur'));
+    app.enter();
+    app.get('calculateRoute').click();
+    const pending = app.controller.requestRoute();
+    sub.mock.timers.tick(2000);
+    await settle();
+    assert.equal(app.calls.geocode.length, 2);
+    assert.equal(app.calls.route.length, 1);
+    assert.equal(app.get('routeStatus').textContent, 'Počítám trasu…');
+    gate.resolve(result());
+    await pending;
+    app.get('job_address').dispatchEvent(new app.window.Event('blur'));
+    app.enter();
+    sub.mock.timers.tick(2000);
+    await settle();
+    assert.equal(app.calls.geocode.length, 2);
+    assert.equal(app.calls.route.length, 1);
+  });
+});
+
+test('a completed automatic failure is not retried on blur, while an explicit retry remains available', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const app = harness({ overrides: { route: async () => { throw { code: 'NETWORK' }; } } });
+  app.input('job', 'address', 'Olomouc');
+  t.mock.timers.tick(650);
+  await settle();
+  assert.equal(app.calls.geocode.length, 2);
+  assert.equal(app.calls.route.length, 1);
+  app.get('job_address').dispatchEvent(new app.window.Event('blur'));
+  app.enter();
+  t.mock.timers.tick(5000);
+  await settle();
+  assert.equal(app.calls.route.length, 1);
+  app.get('calculateRoute').click();
+  await settle();
+  assert.equal(app.calls.route.length, 2);
+  assert.equal(app.calls.geocode.length, 3, 'a successful origin lookup is reused on retry');
+  assert.equal(app.get('routeWarning').hidden, false);
+});
+
+test('the origin is reused for another destination but a changed city requires a new lookup', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const app = harness({ overrides: { geocode: async (query, options) => [options.municipalitiesOnly
+    ? candidate(query) : candidate(query, 16.6, 49.2)] } });
+  await app.controller.requestRoute();
+  app.input('job', 'address', 'Brno');
+  t.mock.timers.tick(650);
+  await settle();
+  assert.equal(app.calls.geocode.length, 3);
+  assert.equal(app.calls.geocode.filter(call => call.options.municipalitiesOnly).length, 1);
+  assert.equal(app.calls.route.length, 2);
+  app.input('rates', 'originAddress', 'Praha');
+  t.mock.timers.tick(650);
+  await settle();
+  assert.equal(app.calls.geocode.length, 5);
+  assert.equal(app.calls.geocode.filter(call => call.options.municipalitiesOnly).length, 2);
+  assert.equal(app.state.job.route.originQuery, 'Praha');
+  assert.equal(app.calls.route.length, 3);
+});
+
+test('saving a key immediately loads a missing distance without another user action', async () => {
+  const state = initialState();
+  state.job.distance = null;
+  const app = harness({ key: '', state });
+  app.saveKey('fixture-first-key');
+  await settle();
+  assert.equal(app.calls.geocode.length, 2);
+  assert.equal(app.calls.route.length, 1);
+  assert.equal(app.state.job.distance, 100.001);
+  assert.equal(app.get('mapyApiKey').value, '');
+  assert.doesNotMatch(JSON.stringify(app.state), /fixture-first-key/);
+});
+
+test('queued lookups cannot run after manual km, a shortened address, key removal or a new form', async t => {
+  for (const change of ['manual km', 'short address', 'remove key', 'new job', 'reattach']) await t.test(change, async sub => {
+    sub.mock.timers.enable({ apis: ['setTimeout'] });
+    const app = harness();
+    app.input('job', 'address', 'Brno');
+    sub.mock.timers.tick(300);
+    if (change === 'manual km') app.input('job', 'distance', 77);
+    else if (change === 'short address') app.input('job', 'address', 'Br');
+    else if (change === 'remove key') app.get('removeMapyKey').click();
+    else if (change === 'new job') { app.replaceState(initialState()); app.controller.attach(); }
+    else app.controller.attach();
+    const expected = structuredClone(app.state);
+    sub.mock.timers.tick(5000);
+    await settle();
+    assert.equal(app.calls.geocode.length, 0);
+    assert.equal(app.calls.route.length, 0);
+    assert.deepEqual(app.state, expected);
+  });
+});
+
+test('an old automatic geocode response cannot replace the newer address or show stale choices', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const old = deferred();
+  const app = harness({ overrides: { geocode: (query, options) => options.municipalitiesOnly
+    ? Promise.resolve([origin()]) : query === 'Ostrava' ? old.promise : Promise.resolve([candidate(query)]) } });
+  app.input('job', 'address', 'Ostrava');
+  t.mock.timers.tick(650);
+  const pending = app.controller.requestRoute();
+  app.input('job', 'address', 'Brno');
+  t.mock.timers.tick(650);
+  await settle();
+  assert.equal(app.state.job.route.destinationQuery, 'Brno');
+  assert.equal(app.calls.route.length, 1);
+  old.resolve([candidate('Ostrava A'), candidate('Ostrava B')]);
+  await pending;
+  assert.equal(app.state.job.route.destinationQuery, 'Brno');
+  assert.equal(app.get('routeCandidates').hidden, true);
+  assert.equal(app.calls.route.length, 1);
+});
+
+test('duplicate exact city matches remain explicit and destination choices are limited to five', async t => {
+  for (const count of [2, 7]) await t.test(`${count} candidates`, async () => {
+    const choices = Array.from({ length: count }, (_, index) => candidate('Olomouc', 17 + index / 100, 49.5,
+      { location: `Oblast ${index + 1}` }));
+    const app = harness({ overrides: { geocode: async (_query, options) => options.municipalitiesOnly ? [origin()] : choices } });
+    await app.controller.requestRoute();
+    assert.equal(app.calls.route.length, 0);
+    assert.equal(app.document.querySelectorAll('[data-route-role="destination"]').length, Math.min(count, 5));
+    app.choose('destination', String(Math.min(count, 5) - 1));
+    await settle();
+    assert.equal(app.calls.route.length, 1);
+    assert.deepEqual(app.calls.route[0].end, choices[Math.min(count, 5) - 1].position);
+  });
+});
+
+test('an ambiguous origin advances directly to the destination and the selected city is reused', async () => {
+  const origins = [candidate('Jeseník A'), candidate('Jeseník B', 17.4, 50.1)];
+  const destinations = [candidate('Místo A'), candidate('Místo B')];
+  const app = harness({ overrides: { geocode: async (_query, options) => options.municipalitiesOnly ? origins : destinations } });
+  await app.controller.requestRoute();
+  assert.equal(app.document.querySelectorAll('[data-route-role="origin"]').length, 2);
+  app.choose('origin', '1');
+  assert.equal(app.calls.route.length, 0);
+  assert.equal(app.document.querySelectorAll('[data-route-role="origin"]').length, 0);
+  assert.equal(app.document.querySelectorAll('[data-route-role="destination"]').length, 2);
+  app.choose('destination', '0');
+  await settle();
+  assert.equal(app.calls.route.length, 1);
+  assert.deepEqual(app.calls.route[0].start, origins[1].position);
+  app.input('job', 'address', 'Další adresa');
+  await app.controller.requestRoute();
+  assert.equal(app.document.querySelectorAll('[data-route-role="origin"]').length, 0);
+  assert.equal(app.document.querySelectorAll('[data-route-role="destination"]').length, 2);
+  app.choose('destination', '1');
+  await settle();
+  assert.equal(app.calls.route.length, 2);
+  assert.deepEqual(app.calls.route[1].start, origins[1].position);
+  assert.equal(app.calls.geocode.filter(call => call.options.municipalitiesOnly).length, 1);
+});
+
+test('route details and warnings remain visible if the optional separate containers are absent', async () => {
+  const app = harness({ details: false, overrides: { route: async () => result(100001, true) } });
+  await app.controller.requestRoute();
+  assert.match(app.get('routeStatus').textContent, /Mapy.com · Olomouc/);
+  assert.match(app.get('routeStatus').textContent, /Jeseník, Česko → Olomouc, Česko; 100,001 km/);
+  assert.match(app.get('routeStatus').textContent, /omezeným přístupem/);
 });

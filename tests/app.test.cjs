@@ -7,6 +7,17 @@ const { KEYS } = require('../js/storage.js');
 const compact = text => parseHTML('<html><body>' + text + '</body></html>').document.body.textContent.replace(/\s/g, '');
 
 function price(app) { return app.read('calculate(j, r).price'); }
+function assertWorkspaceTab(app, selected) {
+  for (const name of ['calculation', 'customer', 'comparison']) {
+    const tab = app.document.getElementById('tab_' + name);
+    const panel = app.document.getElementById(name + 'Panel');
+    assert.equal(tab.getAttribute('aria-selected'), String(name === selected), name);
+    // Native buttons have tabindex 0 without an attribute. Linkedom's numeric
+    // getter reports -1 for an explicit zero, so inspect the actual attribute.
+    assert.equal(Number(tab.getAttribute('tabindex') ?? 0), name === selected ? 0 : -1, name);
+    assert.equal(panel.hidden, name !== selected, name);
+  }
+}
 function canShare(app) {
   app.input('job_customer', 'Testovací zákazník');
   app.input('job_address', 'Jeseník');
@@ -56,7 +67,7 @@ test('main realization summary separates normative time, reservation and editabl
   assert.equal(app.document.getElementById('job_paidDays').closest('section'), summary);
   assert.deepEqual(values(), ['11,2h', '2dny']);
   assert.ok(compact(summary.textContent).includes('1,4dnepři8h/den'));
-  assert.ok(compact(summary.textContent).includes('2dny·16hpodleplacenýchdnů'));
+  assert.equal(compact(app.document.getElementById('job_paidDays_help').textContent), '16hvceně·automaticky');
 
   const paidDaysInput = app.document.getElementById('job_paidDays');
   const crewInput = app.document.getElementById('job_crew');
@@ -65,17 +76,18 @@ test('main realization summary separates normative time, reservation and editabl
   assert.equal(app.document.getElementById('job_paidDays'), paidDaysInput);
   assert.equal(app.document.getElementById('job_crew'), crewInput);
   assert.deepEqual(values(), ['11,2h', '2dny']);
-  assert.ok(compact(summary.textContent).includes('3dny·24hpodleplacenýchdnů'));
+  assert.equal(compact(app.document.getElementById('job_paidDays_help').textContent), '24hvceně');
   assert.equal(JSON.parse(app.stored.get(KEYS.draft)).job.paidDays, 3);
   assert.equal(price(app), 110040);
   app.input('job_paidDays', '');
   assert.deepEqual(values(), ['11,2h', '2dny']);
   assert.equal(app.read('j.paidDays'), null);
   assert.equal(price(app), 91440);
+  assert.equal(compact(app.document.getElementById('job_paidDays_help').textContent), '16hvceně·automaticky');
 
   app.input('rates_hours', '6');
   assert.deepEqual(values(), ['8,4h', '2dny']);
-  assert.ok(compact(summary.textContent).includes('2dny·12hpodleplacenýchdnů'));
+  assert.equal(compact(app.document.getElementById('job_paidDays_help').textContent), '12hvceně·automaticky');
   assert.equal(price(app), 91440);
   app.input('rates_hours', '8');
   app.document.querySelector('button[data-variant]').click();
@@ -101,16 +113,24 @@ test('unavailable performance clears work-time estimates and manual performance 
     /Normový odhad práce|Rezervace posádky|Dny zahrnuté do ceny|Hodiny podle placených dnů/);
 });
 
-test('compact workspace keeps route and editable work controls visible and secondary sections closed', () => {
+test('compact workspace separates calculation, customer and comparison while keeping manual route controls folded', () => {
   const app = appHarness();
   const doc = app.document;
   assert.ok(doc.querySelector('.resultSummary #priceSummary'));
   assert.ok(doc.querySelector('.resultSummary #realizationSummary'));
-  assert.ok(doc.querySelector('#routeSection #job_address'));
-  assert.ok(doc.querySelector('#routeSection #job_distance'));
-  for (const selector of ['.customerSection', '.logisticsSection', '.comparisonSection', '.summaryHelp']) {
+  assert.ok(doc.querySelector('.resultSummary #pricingControls #job_strategy'));
+  assert.ok(doc.querySelector('#calculationPanel #routeSection #job_address'));
+  assert.ok(doc.querySelector('#calculationPanel #routeSection #job_distance'));
+  assert.ok(doc.querySelector('#jobForm .technicalSection #job_area'));
+  assert.equal(doc.querySelector('#jobForm #job_customer'), null);
+  assert.ok(doc.querySelector('#customerPanel #customerForm #job_customer'));
+  assert.ok(doc.querySelector('#customerPanel #offerOptions #job_offerFormat'));
+  assert.ok(doc.querySelector('#comparisonPanel #variantCards'));
+  assert.ok(doc.querySelector('details.routeDetails #logisticsControls #job_logisticsMode'));
+  for (const selector of ['.routeDetails', '.summaryHelp']) {
     assert.equal(doc.querySelector(selector).hasAttribute('open'), false);
   }
+  assertWorkspaceTab(app, 'calculation');
   assert.equal(doc.querySelectorAll('#job_address').length, 1);
   assert.equal(doc.querySelectorAll('#job_crew').length, 1);
   assert.equal(doc.getElementById('wrap_job_trips').hidden, true);
@@ -118,20 +138,117 @@ test('compact workspace keeps route and editable work controls visible and secon
   assert.match(doc.getElementById('routeStatus').textContent, /ručně/i);
 });
 
+test('switching workspace tabs preserves edited values, input nodes and the saved offer', () => {
+  const app = appHarness();
+  const doc = app.document;
+  app.input('job_area', '175.5');
+  app.input('job_paidDays', '3');
+  doc.getElementById('tab_customer').click();
+  assertWorkspaceTab(app, 'customer');
+  app.input('job_customer', 'Rozepsaný zákazník');
+  app.input('job_number', 'CN-123');
+  app.input('job_offerFormat', 'detailed');
+  app.input('job_includeAlternatives', true);
+  const inputs = ['job_area', 'job_paidDays', 'job_customer', 'job_number', 'job_offerFormat', 'job_includeAlternatives']
+    .map(id => ({ id, element: doc.getElementById(id) }));
+  const currentState = app.read('JSON.stringify(state)');
+  const storedState = new Map(app.stored);
+  const currentPrice = price(app);
+  for (const name of ['comparison', 'calculation', 'customer', 'calculation']) {
+    doc.getElementById('tab_' + name).click();
+    assertWorkspaceTab(app, name);
+    for (const { id, element } of inputs) assert.equal(doc.getElementById(id), element, id);
+    assert.equal(app.read('JSON.stringify(state)'), currentState);
+    assert.deepEqual(app.stored, storedState);
+    assert.equal(price(app), currentPrice);
+  }
+  assert.equal(doc.getElementById('job_area').value, '175.5');
+  assert.equal(doc.getElementById('job_paidDays').value, '3');
+  assert.equal(doc.getElementById('job_customer').value, 'Rozepsaný zákazník');
+  assert.equal(doc.getElementById('job_number').value, 'CN-123');
+  assert.equal(doc.getElementById('job_offerFormat').value, 'detailed');
+  assert.equal(doc.getElementById('job_includeAlternatives').checked, true);
+});
+
+test('workspace tabs move focus with arrows and Home/End while maintaining accessible selection', () => {
+  const app = appHarness();
+  const doc = app.document;
+  const tabs = Object.fromEntries(['calculation', 'customer', 'comparison']
+    .map(name => [name, doc.getElementById('tab_' + name)]));
+  let focused;
+  assert.equal(doc.getElementById('workspaceTabs').getAttribute('role'), 'tablist');
+  for (const [name, tab] of Object.entries(tabs)) {
+    tab.addEventListener('focus', () => { focused = name; });
+    assert.equal(tab.getAttribute('role'), 'tab');
+    const panel = doc.getElementById(tab.getAttribute('aria-controls'));
+    assert.equal(panel.getAttribute('role'), 'tabpanel');
+    assert.equal(panel.getAttribute('aria-labelledby'), tab.id);
+  }
+  tabs.calculation.focus();
+  assert.equal(focused, 'calculation');
+  assertWorkspaceTab(app, 'calculation');
+  for (const [from, key, destination] of [
+    ['calculation', 'ArrowRight', 'customer'],
+    ['customer', 'ArrowRight', 'comparison'],
+    ['comparison', 'ArrowRight', 'calculation'],
+    ['calculation', 'ArrowLeft', 'comparison'],
+    ['comparison', 'Home', 'calculation'],
+    ['calculation', 'End', 'comparison'],
+    ['comparison', 'ArrowLeft', 'customer'],
+  ]) {
+    const event = Object.assign(new app.dom.Event('keydown', { bubbles: true, cancelable: true }), { key });
+    tabs[from].dispatchEvent(event);
+    assert.equal(event.defaultPrevented, true, key);
+    assert.equal(focused, destination, key);
+    assertWorkspaceTab(app, destination);
+  }
+  const leaveTabs = Object.assign(new app.dom.Event('keydown', { bubbles: true, cancelable: true }), { key: 'Tab' });
+  tabs.customer.dispatchEvent(leaveTabs);
+  assert.equal(leaveTabs.defaultPrevented, false);
+  assertWorkspaceTab(app, 'customer');
+});
+
+test('price and work controls stay visible and update in the sidebar across all workspace tabs', () => {
+  const app = appHarness();
+  const doc = app.document;
+  const sidebar = doc.querySelector('.workspaceLayout > aside.resultSummary');
+  assert.ok(sidebar);
+  for (const name of ['customer', 'comparison', 'calculation']) {
+    doc.getElementById('tab_' + name).click();
+    assertWorkspaceTab(app, name);
+    for (const id of ['priceSummary', 'job_strategy', 'job_vat', 'printBtn', 'realizationSummary', 'job_paidDays', 'job_crew']) {
+      const element = doc.getElementById(id);
+      assert.equal(element.closest('.resultSummary'), sidebar, id);
+      assert.equal(element.closest('.workspaceTabPanel'), null, id);
+      assert.equal(element.closest('[hidden]'), null, id);
+    }
+    app.input('job_paidDays', '3');
+    assert.equal(price(app), 110040);
+    assert.ok(compact(doc.getElementById('priceSummary').textContent).includes('110040Kč'));
+    assert.equal(compact(doc.getElementById('job_paidDays_help').textContent), '24hvceně');
+    app.input('job_paidDays', '');
+    assert.equal(price(app), 91440);
+  }
+});
+
 test('changing days, distance and the settings threshold updates automatic trips and nights', () => {
   const app = appHarness();
   const result = () => app.read('calculate(j,r)');
+  const summary = app.document.getElementById('logisticsSummary');
+  const values = () => [...summary.querySelectorAll('.logisticsMetric strong')].map(element => compact(element.textContent));
   app.input('job_paidDays', '3');
   app.input('job_distance', '100');
   assert.equal(result().trips, 3);
   assert.equal(result().nights, 0);
   assert.equal(result().km, 600);
-  assert.match(app.document.getElementById('logisticsSummary').textContent, /Denní dojezd.*3×.*600 km.*bez noclehu/);
+  assert.deepEqual(values(), ['Dennídojezd', '3×', 'Beznoclehu']);
+  assert.equal(compact(summary.querySelector('small').textContent), '600kmcelkem');
   app.input('job_distance', '100.001');
   assert.equal(result().trips, 1);
   assert.equal(result().nights, 2);
   assert.equal(result().km, 200.002);
-  assert.match(app.document.getElementById('logisticsSummary').textContent, /Doprava s noclehem.*2 noci/);
+  assert.deepEqual(values(), ['Snoclehem', '1×', '2noci']);
+  assert.equal(compact(summary.querySelector('small').textContent), '200,002kmcelkem');
   app.input('rates_overnightThresholdKm', '150');
   assert.equal(result().trips, 3);
   assert.equal(result().nights, 0);
@@ -139,7 +256,7 @@ test('changing days, distance and the settings threshold updates automatic trips
   app.input('job_paidDays', '1');
   assert.equal(result().trips, 1);
   assert.equal(result().nights, 0);
-  assert.match(app.document.getElementById('logisticsSummary').textContent, /Jednodenní dojezd.*bez noclehu/);
+  assert.deepEqual(values(), ['Jednodennídojezd', '1×', 'Beznoclehu']);
 });
 
 test('manual exception starts from current automatic values and a migrated offer opts in explicitly', () => {
@@ -233,14 +350,17 @@ test('visible preview and PDF use the same frozen model while native print after
   assert.notEqual(app.printed.at(-1), displayed);
 });
 
-test('new offer retains company settings and forgets the previous customer', () => {
+test('new offer returns to calculation, retains company settings and forgets the previous customer', () => {
   const app = appHarness();
   app.input('rates_supplier', 'Zachovaný dodavatel');
   app.input('rates_crewCost', '7312');
   app.input('rates_offerTerms', 'Vlastní podmínky.');
   app.input('job_customer', 'Původní zákazník');
   app.input('job_number', 'CN-123');
+  app.document.getElementById('tab_comparison').click();
+  assertWorkspaceTab(app, 'comparison');
   app.document.getElementById('newOfferBtn').click();
+  assertWorkspaceTab(app, 'calculation');
   assert.equal(app.read('r.supplier'), 'Zachovaný dodavatel');
   assert.equal(app.read('r.crewCost'), 7312);
   assert.equal(app.read('r.offerTerms'), 'Vlastní podmínky.');

@@ -16,4 +16,8 @@ test('static entry references existing local assets and no duplicate element IDs
     assert.ok(fs.existsSync(path.join(root, value)), 'Missing deployable asset: ' + value);
   }
   assert.equal(document.querySelectorAll('script:not([src])').length, 0);
+  const stylesheets = [...document.querySelectorAll('link[rel="stylesheet"]')].map(element => element.getAttribute('href'));
+  assert.ok(stylesheets.includes('./styles.css'));
+  assert.ok(stylesheets.indexOf('./workspace.css') > stylesheets.indexOf('./styles.css'),
+    'Workspace styles must load after the base stylesheet');
 });

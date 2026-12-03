@@ -12,6 +12,7 @@
 <link rel="icon" type="image/png" href="./icon-192.png">
 <title>PUR | Kalkulačka</title>
 <link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./workspace.css">
 </head>
 <body>
 <header id="workspaceHeader">
@@ -21,11 +22,7 @@
 <div class="push">
 </div>
 <button class="btn" id="newOfferBtn" type="button">Nová nabídka</button>
-<button class="btn primary" id="printBtn" type="button">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/>
-<circle cx="12" cy="12" r="3"/>
-</svg>Náhled</button>
+
 <button class="btn gear" id="settingsBtn" type="button" title="Nastavení" aria-label="Nastavení">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
 <circle cx="12" cy="12" r="3"/>
@@ -47,45 +44,62 @@
 <span>Je připravená nová verze kalkulačky.</span>
 <button type="button" class="btn" id="updateApp">Uložit a aktualizovat</button>
 </div>
-<section class="panel resultSummary" aria-label="Cena a realizace">
-<div id="priceSummary" aria-label="Výsledná cena">
+<div class="workspaceLayout">
+<div class="workspaceInputs">
+<div id="workspaceTabs" class="workspaceTabs" role="tablist" aria-label="Část nabídky">
+<button id="tab_calculation" type="button" role="tab" aria-selected="true" aria-controls="calculationPanel" data-workspace-tab="calculation">Kalkulace</button>
+<button id="tab_customer" type="button" role="tab" aria-selected="false" aria-controls="customerPanel" data-workspace-tab="customer" tabindex="-1">Zákazník a nabídka</button>
+<button id="tab_comparison" type="button" role="tab" aria-selected="false" aria-controls="comparisonPanel" data-workspace-tab="comparison" tabindex="-1">Porovnání tlouštěk</button>
 </div>
-<section id="realizationSummary" aria-label="Realizace">
-<div id="realizationMetrics">
-</div>
-<div id="paidDaysControl">
-</div>
-<div id="crewControl">
-</div>
-</section>
-<details class="summaryHelp">
-<summary>Jak se počítá cena a čas</summary>
-<p id="strategyExplanation"></p>
-<p>Normový čas platí pro celou posádku. Rezervace je zaokrouhlená na celé pracovní dny. Prázdné pole „Dny v ceně“ použije tuto rezervaci; ruční změna upraví náklady, normový odhad zachová. Cesta, příprava a úklid nejsou rozpočítané na samostatné hodiny.</p>
-</details>
-</section>
-<section id="routeSection" class="section routeSection" aria-label="Místo realizace a doprava">
+<section id="calculationPanel" class="workspaceTabPanel" role="tabpanel" aria-labelledby="tab_calculation">
+<div id="jobForm" class="jobform"></div>
+<section id="routeSection" class="section routeSection" aria-labelledby="routeTitle">
+<div class="sectionTitle"><h2 id="routeTitle">Doprava a nocleh</h2><span class="originBadge">Základna: <strong id="routeOriginName">Jeseník</strong></span></div>
+<div class="routeBody">
 <div class="routeFields">
 <div id="routeAddressControl"></div>
-<div id="routeDistanceControl"></div>
-<button id="calculateRoute" class="btn" type="button">Načíst dojezd</button>
-<a class="mapyAttribution" href="https://mapy.com/" target="_blank" rel="noopener noreferrer" aria-label="Mapy.com"><img src="./public/mapy/logo.svg" alt="Mapy.com"></a>
+<button id="calculateRoute" class="btn" type="button">Spočítat dojezd</button>
 </div>
-<div class="routeStatusLine"><span>Výchozí město: <strong id="routeOriginName">Jeseník</strong>.</span> <span id="routeStatus" role="status"></span></div>
 <div id="routeCandidates" hidden></div>
-<div class="logisticsLine"><strong id="logisticsSummary"></strong><button id="enableAutoLogistics" class="btn" type="button" hidden>Použít automatické pravidlo</button></div>
+<div class="routeStatusLine"><span id="routeStatus" role="status" aria-live="polite"></span><a class="mapyAttribution" href="https://mapy.com/" target="_blank" rel="noopener noreferrer" aria-label="Mapy.com"><img src="./public/mapy/logo.svg" alt="Mapy.com"></a></div>
+<p id="routeWarning" class="routeWarning" role="status" hidden></p>
+<div class="routeTotals"><div id="routeDistanceControl"></div><div id="logisticsSummary" aria-label="Vypočtená doprava"></div></div>
+<button id="enableAutoLogistics" class="btn" type="button" hidden>Použít automatické pravidlo</button>
+<details class="routeDetails"><summary>Detail trasy a ruční úpravy</summary><p id="routeDetailsText"></p><div id="logisticsControls"></div></details>
+</div>
 </section>
-<div class="alert" id="alert" hidden role="status">
+</section>
+<section id="customerPanel" class="workspaceTabPanel" role="tabpanel" aria-labelledby="tab_customer" hidden>
+<div id="customerForm"></div>
+<div id="offerOptions"></div>
+</section>
+<section id="comparisonPanel" class="workspaceTabPanel" role="tabpanel" aria-labelledby="tab_comparison" hidden>
+<section class="section comparisonSection" aria-labelledby="comparisonTitle">
+<div class="sectionTitle"><h2 id="comparisonTitle">Porovnání tlouštěk</h2><span class="comparisonMeta">−40 / +0 / +40 / +80 mm</span></div>
+<p id="comparisonNote" class="muted"></p>
+<div id="variantCards" class="variantCards"></div>
+</section>
+</section>
 </div>
-<div id="jobForm" class="jobform">
+<aside class="resultSummary" aria-label="Cena a realizace">
+<section class="quoteCard" aria-label="Cena nabídky">
+<div id="priceSummary" aria-label="Výsledná cena"></div>
+<div id="pricingControls" class="fields"></div>
+<div class="quoteActions"><button class="btn primary" id="printBtn" type="button">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/>
+<circle cx="12" cy="12" r="3"/>
+</svg>Náhled nabídky</button></div>
+</section>
+<section id="realizationSummary" class="section" aria-labelledby="realizationTitle">
+<div class="sectionTitle"><h2 id="realizationTitle">Práce a posádka</h2></div>
+<div id="realizationMetrics"></div>
+<div class="workControls"><div id="paidDaysControl"></div><div id="crewControl"></div></div>
+<details class="summaryHelp"><summary>Jak se počítá cena a čas</summary><p id="strategyExplanation"></p><p>Normový čas platí pro celou posádku. Rezervace je zaokrouhlená na celé pracovní dny. Prázdné pole „Dny v ceně“ použije tuto rezervaci; ruční změna upraví náklady, normový odhad zachová. Cesta, příprava a úklid nejsou rozpočítané na samostatné hodiny.</p></details>
+</section>
+<div class="alert" id="alert" hidden role="status"></div>
+</aside>
 </div>
-<details class="section comparisonSection">
-<summary id="comparisonTitle">Porovnání tlouštěk <span class="comparisonMeta">−40 / +0 / +40 / +80 mm</span></summary>
-<p id="comparisonNote" class="muted">
-</p>
-<div id="variantCards" class="variantCards">
-</div>
-</details>
 </main>
 <div id="settingsOverlay" hidden>
 <section id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">

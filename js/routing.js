@@ -5,6 +5,9 @@
   'use strict';
 
   const KEY_STORAGE_KEY = 'pur-kalkulacka-mapy-key-v1';
+  const LOOKUP_DELAY_MS = 650;
+  const MAX_CHOICES = 5;
+  const RESTRICTED_WARNING = 'Trasa zahrnuje místo s omezeným přístupem. Ověřte příjezd na stavbu.';
   const ERROR_MESSAGES = {
     KEY_REQUIRED: 'V Nastavení zadejte API klíč Mapy.com.',
     INVALID_QUERY: 'Zadejte adresu zakázky a výchozí město, každé nejvýše 150 znaků.',
@@ -66,6 +69,9 @@
     let generation = 0;
     let active = null;
     let feedback = null;
+    let queued = null;
+    let lastLookup = null;
+    let originCache = null;
     const listeners = [];
     const element = id => document.getElementById(id);
 
@@ -103,13 +109,50 @@
       if (container) { container.innerHTML = ''; container.hidden = true; }
     }
 
+    function clearQueued() {
+      if (queued) root.clearTimeout(queued.timer);
+      queued = null;
+    }
+
     function cancel() {
+      clearQueued();
       generation += 1;
       const previous = active;
       active = null;
       feedback = null;
+      lastLookup = null;
       previous?.controller.abort();
       clearCandidates();
+    }
+
+    function canAutomaticallyLoad() {
+      const { job, rates } = getState();
+      const address = queryText(job.address);
+      const origin = queryText(rates.originAddress);
+      return Boolean(apiKey) && missingDistance(job.distance) && address.length >= 3
+        && address.length <= 150 && origin.length > 0 && origin.length <= 150;
+    }
+
+    function flushAutomatic() {
+      clearQueued();
+      if (!canAutomaticallyLoad()) return Promise.resolve(null);
+      if (active && isCurrent(active)) return active.promise || Promise.resolve(null);
+      // Leaving the same address field after a completed failure must not spend
+      // another request. A deliberate click on the reload button can retry it.
+      if (lastLookup && matches(lastLookup)) return Promise.resolve(null);
+      return requestRoute();
+    }
+
+    function scheduleAutomatic() {
+      clearQueued();
+      if (!canAutomaticallyLoad()) return;
+      const pending = { ...snapshot(), timer: null };
+      pending.timer = root.setTimeout(() => {
+        if (queued !== pending) return;
+        queued = null;
+        if (matches(pending)) void flushAutomatic();
+      }, LOOKUP_DELAY_MS);
+      queued = pending;
     }
 
     function clearDistance(job) {
@@ -146,14 +189,15 @@
     function showCandidates(task) {
       const container = element('routeCandidates');
       if (!container) return;
-      const select = (id, label, candidates, selected) => `<label for="${id}">${label}</label>
-        <select id="${id}" aria-label="${label}">
-          <option value=""${selected ? '' : ' selected'}>Vyberte místo…</option>
-          ${candidates.map((candidate, index) => `<option value="${index}"${candidate === selected ? ' selected' : ''}>${escapeHtml(displayName(candidate))}${candidate.label ? ` (${escapeHtml(candidate.label)})` : ''}</option>`).join('')}
-        </select>`;
-      container.innerHTML = `<div class="routeCandidateField">${select('mapyOriginCandidate', 'Výchozí město', task.origins, task.origin)}</div>
-        <div class="routeCandidateField">${select('mapyDestinationCandidate', 'Místo zakázky', task.destinations, task.destination)}</div>
-        <button id="confirmRouteCandidates" type="button" class="btn primary">Potvrdit místa a spočítat km</button>`;
+      const role = task.origin ? 'destination' : 'origin';
+      const candidates = role === 'origin' ? task.origins : task.destinations;
+      const label = role === 'origin' ? 'Výchozí město' : 'Místo zakázky';
+      container.innerHTML = `<div class="routeChoiceList" role="group" aria-label="${label}">
+        ${candidates.slice(0, MAX_CHOICES).map((candidate, index) => `<button type="button" class="btn routeChoice" data-route-role="${role}" data-route-index="${index}">
+          <span class="routeChoiceName">${escapeHtml(candidate.name)}</span>
+          <span class="routeChoiceLocation">${escapeHtml(candidate.location)}${candidate.label ? ` · ${escapeHtml(candidate.label)}` : ''}</span>
+        </button>`).join('')}
+      </div>`;
       container.hidden = false;
     }
 
@@ -175,8 +219,7 @@
         const input = element('job_distance');
         if (input) input.value = String(previous.distance);
         const distanceText = previous.distance.toLocaleString('cs-CZ', { maximumFractionDigits: 3 });
-        let warning = `Načtení se nezdařilo; ponechána poslední uložená vzdálenost ${distanceText} km (${previous.route.originName} → ${previous.route.destinationName}). ${message}`;
-        if (previous.route.restricted) warning += ' Trasa zahrnuje místo s omezeným přístupem. Ověřte příjezd na stavbu.';
+        const warning = `Načtení se nezdařilo; ponechána poslední uložená vzdálenost ${distanceText} km (${previous.route.originName} → ${previous.route.destinationName}). ${message}`;
         setFeedback(warning, 'warning');
         changed();
       } else {
@@ -221,18 +264,25 @@
 
     async function lookup(task) {
       try {
+        const cachedOrigin = originCache && originCache.key === task.key
+          && originCache.query === queryFingerprint(task.originQuery) ? originCache : null;
         const [origins, destinations] = await Promise.all([
-          api.geocode(task.originQuery, { apiKey: task.key, signal: task.controller.signal, municipalitiesOnly: true }),
+          cachedOrigin ? Promise.resolve(cachedOrigin.candidates)
+            : api.geocode(task.originQuery, { apiKey: task.key, signal: task.controller.signal, municipalitiesOnly: true }),
           api.geocode(task.destinationQuery, { apiKey: task.key, signal: task.controller.signal }),
         ]);
         if (!isCurrent(task)) return null;
         task.origins = validateCandidates(origins, true);
         task.destinations = validateCandidates(destinations, false);
         if (!task.origins.length) throw { code: 'NO_ORIGIN' };
+        originCache = { key: task.key, query: queryFingerprint(task.originQuery), candidates: task.origins,
+          selected: cachedOrigin?.selected || null };
         if (!task.destinations.length) throw { code: 'NO_DESTINATION' };
-        const exact = api.findExactMunicipality(task.origins, task.originQuery);
+        const exact = originCache.selected || api.findExactMunicipality(task.origins, task.originQuery);
         task.origin = task.origins.includes(exact) ? exact : null;
-        task.destination = task.destinations.length === 1 ? task.destinations[0] : null;
+        const exactDestination = api.findExactMunicipality(task.destinations, task.destinationQuery);
+        task.destination = task.destinations.includes(exactDestination) ? exactDestination
+          : task.destinations.length === 1 ? task.destinations[0] : null;
         if (task.origin && task.destination) return await routeSelected(task, task.origin, task.destination);
         task.phase = 'choice';
         showCandidates(task);
@@ -242,6 +292,7 @@
     }
 
     function requestRoute() {
+      clearQueued();
       if (active && isCurrent(active)) return active.promise || Promise.resolve(null);
       cancel();
       if (!apiKey) {
@@ -264,6 +315,7 @@
       task.previousResult = routeIsValid(task.job, getState().rates)
         ? { distance: task.job.distance, route: { ...task.job.route } } : null;
       active = task;
+      lastLookup = task;
       clearDistance(task.job);
       changed();
       if (!isCurrent(task)) return Promise.resolve(null);
@@ -271,22 +323,22 @@
       return task.promise;
     }
 
-    function confirmCandidates() {
+    function chooseCandidate(role, index) {
       const task = active;
       if (!task || !isCurrent(task) || task.phase !== 'choice') return Promise.resolve(null);
-      const selected = (id, candidates) => {
-        const value = element(id)?.value;
-        return /^(0|[1-9]\d*)$/.test(value || '') ? candidates[Number(value)] : null;
-      };
-      const origin = selected('mapyOriginCandidate', task.origins);
-      const destination = selected('mapyDestinationCandidate', task.destinations);
-      if (!origin || !destination) {
-        setFeedback('Vyberte výchozí město i místo zakázky.');
-        render();
-        return Promise.resolve(null);
+      const expectedRole = task.origin ? 'destination' : 'origin';
+      if (role !== expectedRole || !/^[0-4]$/.test(index || '')) return Promise.resolve(null);
+      const candidates = role === 'origin' ? task.origins : task.destinations;
+      const selected = candidates[Number(index)];
+      if (!selected) return Promise.resolve(null);
+      task[role] = selected;
+      if (role === 'origin' && originCache?.key === task.key
+        && originCache.query === queryFingerprint(task.originQuery)) {
+        originCache.selected = selected;
       }
       feedback = null;
-      task.promise = routeSelected(task, origin, destination);
+      if (task.origin && task.destination) task.promise = routeSelected(task, task.origin, task.destination);
+      else { showCandidates(task); render(); }
       return task.promise;
     }
 
@@ -300,6 +352,7 @@
         return;
       }
       cancel();
+      originCache = null;
       apiKey = value;
       try {
         if (!storageReadable || typeof storage?.setItem !== 'function') throw new Error('unavailable');
@@ -310,10 +363,12 @@
         keyStatus = 'Klíč se nepodařilo uložit. Použije se jen do obnovení této stránky.';
       }
       render();
+      if (canAutomaticallyLoad()) void flushAutomatic();
     }
 
     function removeKey() {
       cancel();
+      originCache = null;
       apiKey = '';
       const input = element('mapyApiKey');
       if (input) input.value = '';
@@ -335,10 +390,12 @@
       if (scope === 'job' && key === 'address') {
         cancel();
         clearDistance(job);
+        scheduleAutomatic();
       } else if (scope === 'rates' && key === 'originAddress') {
         const wasMapy = job.distanceSource === 'mapy' || Boolean(active);
         cancel();
-        if (wasMapy) clearDistance(job);
+        originCache = null;
+        if (wasMapy) { clearDistance(job); scheduleAutomatic(); }
       } else if (scope === 'job' && key === 'distance') {
         cancel();
         job.distanceSource = 'manual';
@@ -348,6 +405,7 @@
 
     function render() {
       if (active && !isCurrent(active)) cancel();
+      if (queued && (!matches(queued) || !canAutomaticallyLoad())) clearQueued();
       if (feedback && !matches(feedback)) feedback = null;
       const { job, rates } = getState();
       const origin = element('routeOriginName');
@@ -371,34 +429,48 @@
 
       let text;
       let state;
-      if (feedback) ({ text, state } = feedback);
-      else if (active) {
+      let details = '';
+      let warning = feedback?.text || '';
+      const savedRoute = routeIsValid(job, rates);
+      if (active) {
         state = active.phase === 'choice' ? 'choice' : 'pending';
-        text = active.phase === 'geocoding' ? 'Mapy.com: hledám výchozí město a adresu zakázky…'
-          : active.phase === 'routing' ? 'Mapy.com: počítám silniční vzdálenost…'
-            : 'Mapy.com našly více možností nebo jiné výchozí město. Potvrďte správná místa.';
-      } else if (routeIsValid(job, rates)) {
+        text = active.phase === 'geocoding' ? 'Načítám adresu…'
+          : active.phase === 'routing' ? 'Počítám trasu…'
+            : active.origin ? 'Vyberte místo zakázky.' : 'Vyberte výchozí město.';
+      } else if (queued) {
+        state = 'pending';
+        text = 'Načítám adresu…';
+      } else if (savedRoute) {
         const route = job.route;
         const minutes = Math.ceil(route.durationSeconds / 60);
         const duration = minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min`;
-        text = `Mapy.com: ${route.originName} → ${route.destinationName}; ${job.distance.toLocaleString('cs-CZ', { maximumFractionDigits: 3 })} km jedním směrem, přibližně ${duration} jízdy.`;
-        if (route.restricted) text += ' Pozor: trasa zahrnuje místo s omezeným přístupem. Ověřte příjezd na stavbu.';
-        state = route.restricted ? 'warning' : 'ready';
+        text = `Mapy.com · ${route.destinationName} · asi ${duration}`;
+        details = `${route.originName} → ${route.destinationName}; ${job.distance.toLocaleString('cs-CZ', { maximumFractionDigits: 3 })} km jedním směrem, přibližně ${duration} jízdy.`;
+        if (route.restricted) warning += `${warning ? ' ' : ''}${RESTRICTED_WARNING}`;
+        state = warning ? 'warning' : 'ready';
+      } else if (feedback) {
+        text = 'Dojezd není načtený.';
+        state = feedback.state;
       } else if (job.distanceSource === 'manual' && !missingDistance(job.distance)) {
-        text = apiKey ? 'Vzdálenost zadaná ručně. Z Mapy.com ji můžete načíst znovu.'
-          : 'Vzdálenost zadaná ručně. Pro Mapy.com vložte klíč v Nastavení.';
+        text = 'Vzdálenost zadaná ručně.';
+        details = apiKey ? 'Z Mapy.com ji můžete načíst znovu.' : 'Pro Mapy.com vložte klíč v Nastavení.';
         state = 'manual';
       } else {
-        text = apiKey ? 'Vzdálenost zatím není určena. Vyplňte adresu zakázky a načtěte km z Mapy.com.'
-          : 'Vzdálenost zatím není určena. Zadejte km ručně nebo vložte klíč Mapy.com v Nastavení.';
+        text = apiKey ? 'Zadejte adresu zakázky.' : 'Zadejte km nebo vložte klíč Mapy.com.';
         state = 'idle';
       }
+      const detailsElement = element('routeDetailsText');
+      if (detailsElement) { detailsElement.textContent = details; detailsElement.hidden = !details; }
+      else if (details) text += ` ${details}`;
+      const warningElement = element('routeWarning');
+      if (warningElement) { warningElement.textContent = warning; warningElement.hidden = !warning; }
+      else if (warning) text += ` ${warning}`;
       const status = element('routeStatus');
       if (status) {
         status.textContent = text;
         status.dataset.state = state;
         status.dataset.source = job.distanceSource === 'mapy' ? 'mapy' : 'manual';
-        status.setAttribute('aria-busy', active && active.phase !== 'choice' ? 'true' : 'false');
+        status.setAttribute('aria-busy', queued || (active && active.phase !== 'choice') ? 'true' : 'false');
       }
       const distance = element('job_distance');
       if (distance) distance.dataset.source = job.distanceSource === 'mapy' ? 'mapy' : 'manual';
@@ -422,9 +494,10 @@
       const keyInput = element('mapyApiKey');
       if (keyInput) keyInput.value = '';
       listen('calculateRoute', 'click', event => { event.preventDefault(); void requestRoute(); });
-      listen('job_address', 'blur', () => {
-        const current = getState();
-        if (apiKey && queryText(current.job.address) && missingDistance(current.job.distance)) void requestRoute();
+      listen('job_address', 'blur', () => { void flushAutomatic(); });
+      listen('rates_originAddress', 'blur', () => { void flushAutomatic(); });
+      listen('job_address', 'keydown', event => {
+        if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); void flushAutomatic(); }
       });
       listen('saveMapyKey', 'click', event => { event.preventDefault(); saveKey(); });
       listen('removeMapyKey', 'click', event => { event.preventDefault(); removeKey(); });
@@ -432,10 +505,8 @@
         if (event.key === 'Enter') { event.preventDefault(); saveKey(); }
       });
       listen('routeCandidates', 'click', event => {
-        if (event.target.closest?.('#confirmRouteCandidates')) { event.preventDefault(); void confirmCandidates(); }
-      });
-      listen('routeCandidates', 'change', () => {
-        if (active?.phase === 'choice') { feedback = null; render(); }
+        const choice = event.target.closest?.('[data-route-role][data-route-index]');
+        if (choice) { event.preventDefault(); void chooseCandidate(choice.dataset.routeRole, choice.dataset.routeIndex); }
       });
       render();
     }

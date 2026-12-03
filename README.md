@@ -8,7 +8,7 @@ k internetu.
 ## Spuštění a nasazení
 
 Pro aplikaci není potřeba Node ani sestavení. Publikujte obsah repozitáře
-jako statický web, včetně `js/`, `styles.css`, ikon, `public/pdf/`
+jako statický web, včetně `js/`, `styles.css`, `workspace.css`, ikon, `public/pdf/`
 a `public/mapy/` s logem Mapy.com.
 PDF loader podporuje také dřívější umístění souborů pod `pdf/`.
 Service worker vyžaduje HTTPS nebo localhost.
@@ -32,24 +32,37 @@ do jedné verzované cache, aby se offline nemíchaly různé verze.
 
 ## Práce s nabídkou
 
-Hlavní obrazovka spojuje cenu a realizaci do kompaktního přehledu. Pole
-**Dny v ceně** a **Posádka (os.)** jsou přímo u výsledků. Vysvětlení výpočtu,
-zákaznické údaje, ruční výjimky pro dopravu a porovnání tlouštěk jsou
-v rozbalovacích částech, které jsou při otevření formuláře zavřené.
+Na širší obrazovce je pracovní plocha rozdělená do dvou sloupců. Vlevo jsou
+vstupy ve třech záložkách: **Kalkulace**, **Zákazník a nabídka** a
+**Porovnání tlouštěk**. Vpravo zůstává při přepínání záložek panel s cenou,
+cenovou strategií, DPH a částí **Práce a posádka**. Pole **Dny v ceně** a
+**Posádka (os.)** jsou přímo u odhadu práce. Zákaznický formulář ani porovnání
+tak neprodlužují hlavní kalkulaci. Na užších obrazovkách se rozložení
+přizpůsobí dostupné šířce.
 
-1. Vyplňte plochu, výchozí tloušťku a technické zadání. Zvolte cenovou
-   strategii a režim DPH.
-2. Zadejte **Místo realizace** a stiskněte **Načíst dojezd**. Při více
-   odpovídajících adresách vyberte správné místo. Vzdálenost lze také
-   zadat ručně do pole **Km tam**.
-3. Zkontrolujte normový čas, dny v ceně a přehled dopravy a noclehů.
-4. V rozbaleném **Porovnání tlouštěk** lze změnit hlavní variantu. Čtyři
+1. V záložce **Kalkulace** vyplňte plochu, výchozí tloušťku a technické
+   zadání. V panelu ceny zvolte cenovou strategii a režim DPH.
+2. Zadejte **Místo realizace**. S uloženým klíčem Mapy.com se hledání spustí
+   automaticky po dopsání alespoň tří znaků. Jediné přesně odpovídající
+   město se načte bez dalšího kliknutí; při nejasném cíli klikněte jednou
+   na správné místo a trasa se rovnou spočítá. Vzdálenost lze také zadat
+   ručně do pole **Km tam**. Tlačítko **Spočítat dojezd** umožňuje výpočet
+   spustit okamžitě nebo zopakovat.
+3. V panelu **Práce a posádka** zkontrolujte normový čas a dny v ceně;
+   v části **Doprava a nocleh** přehled výjezdů, kilometrů a nocí.
+4. V záložce **Porovnání tlouštěk** lze změnit hlavní variantu. Čtyři
    tloušťky odpovídají výchozí tloušťce −40, +0, +40 a +80 mm. Nedostupná
    varianta uvádí důvod, například chybějící ruční výkon mimo rozsah normy.
-5. Rozbalte **Zákazník a nabídka**, doplňte údaje a zvolte souhrnný nebo
-   podrobný rozpis, případně přiložení alternativ.
-6. V Náhledu lze nabídku tisknout nebo sdílet jako PDF. Pokud prohlížeč neumí
-   sdílení souborů, stáhne PDF.
+5. Přepněte na **Zákazník a nabídka**, doplňte údaje a zvolte souhrnný nebo
+   podrobný rozpis, případně přiložení alternativ. Přepínání záložek zachová
+   vyplněné hodnoty.
+6. Tlačítkem **Náhled nabídky** v panelu ceny otevřete náhled pro tisk nebo
+   sdílení PDF. Pokud prohlížeč neumí sdílení souborů, stáhne PDF.
+
+Podrobnosti se otevírají podle potřeby: **Detail trasy a ruční úpravy**
+obsahuje celou trasu a výjimky dopravy; **Jak se počítá cena a čas** vysvětluje
+výsledky. Upozornění na chybu nebo omezený příjezd zůstávají viditelná
+i při zavřeném detailu trasy.
 
 **Nová nabídka** vymaže zákazníka, adresu stavby, číslo a další údaje zakázky.
 Vrátí technické zadání na výchozí hodnoty a nastaví aktuální datum. Zachová
@@ -62,9 +75,10 @@ Tato verze neobsahuje serverový archiv ani synchronizaci mezi zařízeními.
 
 ## Odhad realizace
 
-Přímo u ceny je přehled realizace pro aktuálně vybranou tloušťku:
+V panelu **Práce a posádka** pod cenou je přehled realizace pro aktuálně
+vybranou tloušťku:
 
-- **Normový odhad práce**: plocha dělená upraveným denním výkonem. Ukazuje
+- **Normový čas**: plocha dělená upraveným denním výkonem. Ukazuje
   nezaokrouhlenou dobu v dnech a její přepočet na hodiny.
 - **Rezervace posádky**: normová doba zaokrouhlená nahoru na celé dny.
 - **Dny v ceně**: automaticky rezervace posádky, nebo ruční počet dnů
@@ -105,9 +119,10 @@ ubytování mezi pracovními dny. Jednodenní zakázka nemá nocleh ani nad
 limitem. Ubytování respektuje nastavenou sazbu za noc a volbu **Osoba**
 nebo **Posádka**. Stravné se nadále řídí samostatně zadanými dny se stravným.
 
-Pod trasou je vidět režim dopravy, počet výjezdů, celkové kilometry a noci.
-Část **Upravit dopravu a stravné** nabízí ruční výjimku s vlastním počtem
-výjezdů a nocí. Nové nabídky používají automatiku. Dříve uložené nabídky,
+V části **Doprava a nocleh** je vidět režim dopravy, počet výjezdů, celkové
+kilometry a noci. Rozbalení **Detail trasy a ruční úpravy** nabízí ruční
+výjimku s vlastním počtem výjezdů a nocí a nastavení dnů se stravným.
+Nové nabídky používají automatiku. Dříve uložené nabídky,
 které režim dopravy ještě neměly, zachovají ruční výjezdy a noci, aby se
 samotným otevřením nezměnila jejich cena. Tlačítko **Použít automatické
 pravidlo** je převede na nový výpočet.
@@ -126,7 +141,8 @@ výsledek vyhledání v Mapy.com.
    testovací verzi použijte `pur-kalkulacka-test-petrikoll.petrikol.chatgpt.site`.
    Pro lokální zkoušku může být samostatná podmínka například `localhost:8000`.
 3. Otevřete **Nastavení → Doprava a Mapy.com**, vložte klíč do pole
-   **API klíč Mapy.com** a potvrďte **Uložit klíč**.
+   **API klíč Mapy.com** a potvrďte **Uložit klíč**. Pokud už je vyplněné
+   místo realizace a vzdálenost chybí, hledání začne automaticky.
 
 Pole klíče je typu `password`. Klíč se ukládá odděleně pouze v daném
 prohlížeči pod klíčem localStorage `pur-kalkulacka-mapy-key-v1`; není
@@ -135,12 +151,25 @@ Při použití jiného prohlížeče nebo jiné domény se zadává znovu. Klí�
 nevkládejte do zdrojových souborů ani zveřejněných ukázek.
 
 Geocoding převádí zadaná místa na souřadnice, Routing počítá silniční
-trasu pro automobil. Výsledek uvádí nalezené výchozí i cílové místo;
-nejednoznačné zadání vyžaduje výběr. Změna místa realizace nebo výchozího
-města zneplatní původní kilometrový údaj. Nový výsledek se musí znovu
-načíst nebo se vzdálenost zadá ručně. Výpadek API se nenahrazuje odhadem
-vzdušné vzdálenosti. Bez internetu lze použít uložený platný výsledek
-pro stejná místa nebo ruční zadání kilometrů.
+trasu pro automobil. Automatické hledání začíná 650 ms po poslední změně
+adresy, pokud má alespoň tři znaky. Enter nebo opuštění pole spustí čekající
+hledání hned; probíhající požadavek se neduplikuje. Po chybě lze pokus
+vědomě zopakovat tlačítkem **Spočítat dojezd**.
+
+Jediné přesně odpovídající město se vybere automaticky i tehdy, když
+výsledky obsahují také jeho části nebo ulice. Pokud je cíl nejednoznačný,
+zobrazí se nejvýše pět míst a jeden klik na správné místo rovnou spustí
+výpočet trasy. Jednoznačně nalezený výchozí Jeseník se znovu nepotvrzuje.
+Jiná nebo nejednoznačná výchozí obec vyžaduje výslovný výběr. Celé nalezené
+výchozí a cílové místo je uvedené v **Detailu trasy a ručních úpravách**.
+
+Změna místa realizace zneplatní původní kilometry a spustí nové hledání;
+změna výchozího města zneplatní původní trasu z Mapy.com. Ručně zadané km
+mají přednost před opožděnou odpovědí API. Výpadek API se nenahrazuje
+odhadem vzdušné vzdálenosti. Při neúspěšném opětovném načtení stejné trasy
+se obnoví poslední platný výsledek a zobrazí se upozornění. Bez internetu
+lze použít uložený platný výsledek pro stejná místa nebo ruční zadání
+kilometrů; nové vyhledání připojení vyžaduje.
 
 Oficiální dokumentace:
 [Routing API](https://developer.mapy.com/rest-api-mapy-cz/function/routing/)
@@ -196,9 +225,9 @@ Je-li zadání neplatné, vytiskne se chybové sdělení namísto staré ceny.
 | `js/calculator.js` | Výchozí parametry, výpočet, cenové strategie, čtyři tloušťky |
 | `js/storage.js` | Migrace, uložení, nová nabídka a JSON záloha |
 | `js/maps.js` | Klient Mapy.com Geocoding a Routing API, validace odpovědí |
-| `js/routing.js` | Ovládání trasy, výběr míst, ruční kilometry a oddělené uložení API klíče |
+| `js/routing.js` | Automatické hledání trasy, výběr místa jedním kliknutím, ruční kilometry a oddělené uložení API klíče |
 | `js/offers.js` | Společný zákaznický model, HTML a definice PDF |
-| `js/app.js` | Formuláře, ARES, náhled, tisk, sdílení a aktualizace |
+| `js/app.js` | Záložky, formuláře, ARES, náhled, tisk, sdílení a aktualizace |
 | `sw.js` | Verzovaná offline cache |
 | `public/mapy/logo.svg` | Lokální logo pro označení služby Mapy.com |
 | `public/pdf/` | Lokální pdfmake, fonty a adaptéry pro současnou a předchozí verzi |
@@ -217,11 +246,13 @@ trasy a logo jsou součástí společné cache aplikace; service worker
 nepřebírá ani neukládá požadavky na API Mapy.com. Linkedom je pouze
 vývojová závislost; aplikace jej nenačítá.
 
-Integrace Mapy.com se ověřuje proti odpovědím podle oficiální dokumentace
-a testovacím fixtures, včetně odmítnutého klíče, chyb API a opožděných
-odpovědí. Živý výpočet s uživatelovým klíčem zatím ověřený není; klíč
-nebyl pro vývoj poskytnutý. Po jeho zadání ověřte konkrétní trasu
-z Jeseníku do místa realizace a správně nalezené adresy.
+Automatické testy integrace Mapy.com používají odpovědi podle oficiální
+dokumentace a testovací fixtures, nikoli skutečný uživatelský klíč.
+Pokrývají časování automatického hledání, ochranu proti duplicitním
+požadavkům, výběr města a kandidátů, odmítnutý klíč, chyby API, opožděné
+odpovědi i zachování uložené trasy při neúspěšném opakování. Po nastavení
+vlastního klíče ověřte konkrétní trasu z Jeseníku do místa realizace
+a správně nalezené adresy.
 
 DOM testy nenahrazují ověření nativního sdílení a instalace PWA na konkrétním
 telefonu. Před produkčním nasazením ověřte Náhled → Tisk/Sdílet, offline

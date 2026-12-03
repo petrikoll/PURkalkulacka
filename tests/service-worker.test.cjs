@@ -86,10 +86,15 @@ test('app shell installs atomically and serves the same version online and offli
     assert.equal(response.status, 200);
     assert.ok((await response.text()).length > 100);
   }
+  for (const stylesheet of ['styles.css', 'workspace.css']) {
+    const response = await app.request('./' + stylesheet);
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), fs.readFileSync(path.join(__dirname, '..', stylesheet), 'utf8'));
+  }
   const mapyLogo = await app.request('./public/mapy/logo.svg');
   assert.equal(mapyLogo.status, 200);
   assert.match(await mapyLogo.text(), /<svg[\s>]/);
-  assert.equal(app.events.fetched.length, offlineFetchCount, 'cached scripts and Mapy attribution must not require a network request');
+  assert.equal(app.events.fetched.length, offlineFetchCount, 'cached scripts, stylesheets and Mapy attribution must not require a network request');
 });
 
 test('a PDF asset unavailable at install is cached after its first successful use', async () => {

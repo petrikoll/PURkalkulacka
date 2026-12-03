@@ -1,0 +1,713 @@
+/* Main calculator workspace: inputs, route and persistent result column. */
+:root {
+  --workspace-accent: #12646b;
+  --workspace-ink: #17343e;
+  --workspace-line: #cbd7dc;
+}
+body {
+  background: #e9eff2;
+}
+#workspaceHeader .bar,
+#workspace {
+  max-width: 1480px;
+}
+#workspaceHeader .bar {
+  padding-top: 11px;
+  padding-bottom: 11px;
+  gap: 10px;
+}
+#workspaceHeader .brand {
+  font-size: 22px;
+}
+#workspaceHeader .brand small {
+  font-size: 14px;
+}
+#workspace {
+  padding: 18px 20px 24px;
+  color: var(--workspace-ink);
+}
+#workspace .workspaceLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 370px;
+  gap: 20px;
+  align-items: start;
+}
+#workspace .workspaceInputs,
+#workspace .workspaceTabPanel {
+  min-width: 0;
+}
+#workspace .workspaceTabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 12px;
+  border: 1px solid #cad6db;
+  border-radius: 8px;
+  background: #dce5e9;
+}
+#workspace .workspaceTabs button {
+  flex: 1 1 auto;
+  padding: 9px 12px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 5px;
+  color: #435b64;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+#workspace .workspaceTabs button[aria-selected="true"] {
+  background: #fff;
+  color: #0c5057;
+  box-shadow: 0 1px 3px #1a3b4422;
+}
+#workspace .workspaceTabs button:hover:not([aria-selected="true"]) {
+  background: #edf3f5;
+}
+#workspace .section {
+  border: 1px solid var(--workspace-line);
+  border-radius: 8px;
+  background: #fff;
+  margin: 0 0 14px;
+  box-shadow: 0 1px 2px #17343e08;
+}
+#workspace .sectionTitle,
+#workspace .technicalSection > h3,
+#workspace .customerSection > h3,
+#workspace #offerOptions .section > h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid #e0e7eb;
+  border-left: 4px solid var(--workspace-accent);
+  background: #fff;
+  color: #17343e;
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+#workspace .sectionTitle h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: inherit;
+  line-height: inherit;
+}
+#workspace .field label {
+  color: #354e58;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+#workspace .field {
+  gap: 5px;
+  min-width: 0;
+}
+#workspace .field input,
+#workspace .field select {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 5px 9px;
+  border: 1px solid #adbec6;
+  border-radius: 5px;
+  background: #fff;
+  color: #17343e;
+  font-size: 15px;
+  line-height: 1.25;
+}
+#workspace .field input:focus,
+#workspace .field select:focus {
+  border-color: #12646b;
+}
+#workspace .fieldHelp {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #596e78;
+}
+#workspace #jobForm {
+  display: block;
+  margin: 0;
+}
+#workspace #jobForm > .section > .fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 16px 16px;
+}
+#workspace #jobForm .fields .field {
+  grid-column: span 1;
+}
+#workspace #jobForm #wrap_job_construction {
+  grid-column: span 2;
+}
+#workspace #customerForm .fields {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 16px 16px;
+}
+#workspace #customerForm .span2 {
+  grid-column: span 2;
+}
+#workspace #customerForm #wrap_job_contact,
+#workspace #customerForm #wrap_job_detail {
+  grid-column: span 2;
+}
+#workspace #offerOptions .fields {
+  grid-template-columns: 1fr 1.2fr;
+  gap: 16px;
+  padding: 14px 16px 16px;
+  align-items: center;
+}
+#workspace #offerOptions input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+#workspace .routeSection {
+  padding: 0;
+}
+#workspace .originBadge {
+  font-size: 13px;
+  font-weight: 400;
+  color: #4a6370;
+}
+#workspace .originBadge strong {
+  font-weight: 650;
+}
+#workspace .routeBody {
+  padding: 12px 16px 0;
+}
+#workspace .routeFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+#workspace #routeAddressControl {
+  grid-column: auto;
+}
+#workspace #calculateRoute {
+  height: 36px;
+  min-height: 36px;
+  padding: 5px 12px;
+  border-color: #97b9bd;
+  background: #eef6f5;
+  color: #12535b;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#workspace .routeStatusLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0 10px;
+  min-height: 34px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: #516c77;
+}
+#workspace #routeStatus {
+  flex: 1 1 230px;
+}
+#workspace #routeStatus[data-state="error"] {
+  color: #9e332b;
+}
+#workspace #routeStatus[data-state="ready"] {
+  color: #17684f;
+}
+#workspace .mapyAttribution {
+  min-height: 20px;
+  align-self: center;
+  padding: 0;
+}
+#workspace .mapyAttribution img {
+  height: 14px;
+}
+#workspace .routeWarning {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid #dfbf77;
+  border-radius: 5px;
+  background: #fff6dc;
+  color: #6a4710;
+  font-size: 13px;
+  line-height: 1.35;
+}
+#workspace .routeTotals {
+  display: grid;
+  grid-template-columns: 125px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid #dde7ea;
+}
+#workspace #logisticsSummary {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 12px;
+  min-width: 0;
+}
+#workspace .logisticsMetric {
+  min-width: 0;
+  line-height: 1.25;
+}
+#workspace .logisticsMetric span,
+#workspace .logisticsMetric small {
+  display: block;
+  color: #596f79;
+  font-size: 12px;
+  font-weight: 400;
+}
+#workspace .logisticsMetric strong {
+  display: block;
+  margin-top: 7px;
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+#workspace .logisticsMetric small {
+  margin-top: 3px;
+}
+#workspace #logisticsSummary[data-mode="overnight"] .logisticsMetric:last-child strong {
+  color: #8c5a0e;
+}
+#workspace #enableAutoLogistics {
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+#workspace .routeDetails {
+  border-top: 1px solid #dde7ea;
+  margin: 0 -16px;
+}
+#workspace .routeDetails > summary {
+  background: #f5f8fa;
+  color: #415e6a;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#workspace #routeDetailsText {
+  padding: 0 16px;
+  font-size: 13px;
+  color: #526b76;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#workspace #routeDetailsText:empty {
+  display: none;
+}
+#workspace #logisticsControls .section {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+}
+#workspace #logisticsControls h3 {
+  display: none;
+}
+#workspace #logisticsControls .fields {
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  padding: 10px 16px 14px;
+  gap: 10px;
+}
+#workspace #routeCandidates {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 6px;
+  margin: 8px 0 0;
+  border: 1px solid #a8c7cd;
+  background: #f1f7f8;
+  border-radius: 6px;
+}
+#workspace #routeCandidates p {
+  margin: 4px 6px 6px;
+  color: #345b68;
+  font-size: 13px;
+}
+#workspace .routeChoice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  background: #fff;
+}
+#workspace .routeChoice:hover {
+  border-color: #17666b;
+  background: #eaf5f3;
+}
+#workspace .routeChoiceName {
+  font-size: 15px;
+  font-weight: 650;
+}
+#workspace .routeChoiceLocation {
+  font-size: 12px;
+  font-weight: 400;
+  color: #556d77;
+}
+#workspace .resultSummary {
+  position: sticky;
+  top: 78px;
+  margin: 0;
+  min-width: 0;
+}
+#workspace .quoteCard {
+  border: 1px solid #163e46;
+  border-radius: 9px;
+  background: #fff;
+  overflow: hidden;
+  margin-bottom: 14px;
+  box-shadow: 0 3px 9px #163e4614;
+}
+#workspace #priceSummary {
+  padding: 16px 18px 14px;
+  background: #163e46;
+  color: #fff;
+}
+#workspace .quoteHeading h1 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1.35;
+}
+#workspace .quoteHeading > span {
+  color: #c6dcdf;
+  font-size: 13px;
+}
+#workspace .quotePrice {
+  padding: 15px 0 13px;
+}
+#workspace .quotePrice > span {
+  display: block;
+  font-size: 13px;
+  color: #d7e8eb;
+}
+#workspace .quotePrice strong {
+  display: block;
+  font-size: 38px;
+  font-weight: 750;
+  letter-spacing: -1px;
+  line-height: 1.2;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#workspace .quoteBreakdown {
+  margin: 0;
+  font-size: 14px;
+}
+#workspace .quoteBreakdown > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 6px;
+}
+#workspace .quoteBreakdown dt {
+  color: #d7e8eb;
+}
+#workspace .quoteBreakdown dd {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#workspace .quoteBreakdown .quoteTotal {
+  border-top: 1px solid #466a72;
+  padding-top: 9px;
+  margin-top: 10px;
+}
+#workspace .quoteTotal small {
+  margin-left: 4px;
+  font-size: 12px;
+}
+#workspace .quoteTotal dd {
+  font-size: 20px;
+}
+#workspace #pricingControls {
+  grid-template-columns: 1.15fr .85fr;
+  padding: 12px 16px 4px;
+  gap: 10px;
+}
+#workspace .quoteActions {
+  padding: 12px 16px 16px;
+}
+#workspace #printBtn {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  border-color: #17666b;
+  color: #fff;
+  background: #17666b;
+  font-size: 15px;
+}
+#workspace #realizationSummary {
+  display: block;
+  border: 1px solid var(--workspace-line);
+  background: #fff;
+  margin-bottom: 0;
+}
+#workspace #realizationSummary .sectionTitle {
+  border-left-color: #6d8490;
+  padding-top: 11px;
+  padding-bottom: 11px;
+  font-size: 16px;
+}
+#workspace #realizationMetrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 16px 8px;
+}
+#workspace #realizationMetrics .metric {
+  padding: 0;
+  border: 0;
+}
+#workspace #realizationMetrics .metric span,
+#workspace #realizationMetrics .metric small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #596f79;
+}
+#workspace #realizationMetrics .metric strong {
+  font-size: 23px;
+  line-height: 1.25;
+  color: #234b56;
+  margin: 3px 0;
+}
+#workspace .workControls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 6px 16px 12px;
+}
+#workspace #paidDaysControl,
+#workspace #crewControl {
+  padding: 0;
+  border: 0;
+}
+#workspace #realizationSummary input {
+  width: 100%;
+  max-width: none;
+  height: 36px;
+  font-size: 16px;
+}
+#workspace #realizationSummary .field label {
+  font-size: 14px;
+}
+#workspace .summaryHelp {
+  border-top: 1px solid #e0e7eb;
+}
+#workspace .summaryHelp summary {
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #f5f8fa;
+  color: #415e6a;
+}
+#workspace .summaryHelp p {
+  margin: 10px 16px;
+  font-size: 13px;
+  color: #516973;
+}
+#workspace #alert {
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+#workspace .comparisonSection {
+  margin: 0;
+}
+#workspace .comparisonMeta {
+  margin: 0;
+  color: #526c77;
+  font-size: 13px;
+}
+#workspace .comparisonSection #comparisonNote {
+  margin: 12px 16px;
+  font-size: 13px;
+}
+#workspace .variantCards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0 16px 16px;
+}
+#workspace .variantCard {
+  padding: 14px;
+}
+#workspace .variantCard.selected {
+  padding: 13px;
+  background: #eaf6f2;
+}
+#workspace .variantHeading h3 {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 20px;
+}
+#workspace .variantCard small,
+#workspace .variantCard p {
+  font-size: 13px;
+}
+#settings .section > summary {
+  font-size: 14px;
+  padding: 10px 12px;
+}
+#settings .field label {
+  font-size: 13px;
+}
+@media screen and (max-width: 1120px) {
+  #workspace .workspaceLayout {
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 14px;
+  }
+  #workspace .workspaceTabs button {
+    padding: 9px 6px;
+    font-size: 13px;
+  }
+  #workspace .routeTotals {
+    grid-template-columns: 105px minmax(0, 1fr);
+    gap: 12px;
+  }
+  #workspace #logisticsSummary {
+    gap: 8px;
+  }
+  #workspace .logisticsMetric strong {
+    font-size: 15px;
+  }
+  #workspace .quotePrice strong {
+    font-size: 34px;
+  }
+}
+@media screen and (max-width: 980px) {
+  #workspace .workspaceLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #workspace .resultSummary {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  #workspace .quoteCard {
+    margin: 0;
+  }
+  #workspace #alert {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  #workspace .workspaceTabs button {
+    font-size: 14px;
+  }
+  #workspace #logisticsControls .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #workspace #wrap_job_logisticsMode {
+    grid-column: 1 / -1;
+  }
+}
+@media screen and (max-width: 600px) {
+  #workspace {
+    padding: 12px;
+  }
+  #workspaceHeader .brand small {
+    display: none;
+  }
+  #workspaceHeader .bar {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  #workspaceHeader .push {
+    display: block;
+  }
+  #workspace .workspaceTabs button {
+    font-size: 13px;
+    padding: 8px 5px;
+    min-height: 44px;
+  }
+  #workspace .sectionTitle,
+  #workspace .technicalSection > h3,
+  #workspace .customerSection > h3,
+  #workspace #offerOptions .section > h3 {
+    padding: 11px 12px;
+    font-size: 16px;
+  }
+  #workspace #jobForm > .section > .fields,
+  #workspace #customerForm .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+    gap: 10px;
+  }
+  #workspace #jobForm #wrap_job_foam,
+  #workspace #jobForm #wrap_job_construction,
+  #workspace #jobForm #wrap_job_condition,
+  #workspace #jobForm #wrap_job_finish {
+    grid-column: 1 / -1;
+  }
+  #workspace #customerForm #wrap_job_customerAddress,
+  #workspace #customerForm #wrap_job_customer {
+    grid-column: 1 / -1;
+  }
+  #workspace #offerOptions .fields,
+  #workspace .resultSummary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #workspace .field input,
+  #workspace .field select {
+    font-size: 16px;
+    height: 38px;
+  }
+  #workspace .routeBody {
+    padding: 12px 12px 0;
+  }
+  #workspace .routeFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #workspace #calculateRoute {
+    justify-self: start;
+    min-height: 38px;
+  }
+  #workspace .routeTotals {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  #workspace #routeDistanceControl {
+    max-width: 150px;
+  }
+  #workspace #logisticsSummary {
+    grid-template-columns: 1.2fr 1fr 1fr;
+  }
+  #workspace .routeDetails {
+    margin: 0 -12px;
+  }
+  #workspace .variantCards {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 12px 12px;
+  }
+  #workspace .quotePrice strong {
+    font-size: 36px;
+  }
+}
+@media print {
+  #workspace,
+  #workspaceHeader {
+    display: none !important;
+  }
+}

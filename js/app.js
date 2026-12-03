@@ -31,6 +31,7 @@ let j = state.job;
 let r = state.rates;
 let previewModel = null;
 let previewPrintMissing = [];
+let activeWorkspaceTab = 'calculation';
 const routing = PURRouting.createController({
   document, getState: () => state, storage, api: PURMaps,
   onChange: () => { render(); save(); },
@@ -104,18 +105,20 @@ function renderRealization(o) {
       valid ? `Výkon ${unit(o.perf, 'm²/den', 1)}` : '');
   $('job_paidDays').placeholder = valid ? `Auto: ${nf(o.reserve)}` : 'Auto';
   $('job_paidDays_help').textContent = valid
-    ? `${workDays(o.days)} · ${unit(o.hours, 'h', 1)} podle placených dnů` : 'Prázdné pole = automaticky';
+    ? `${unit(o.hours, 'h', 1)} v ceně${j.paidDays === null ? ' · automaticky' : ''}` : 'Prázdné pole = automaticky';
 }
 
 function renderLogistics(o) {
   const valid = !o.errors.length;
   const mode = o.logisticsMode === 'manual' ? 'Ruční doprava'
-    : o.logisticsMode === 'commute' ? 'Denní dojezd' : o.nights > 0 ? 'Doprava s noclehem' : 'Jednodenní dojezd';
-  const nights = o.nights === 0 ? 'bez noclehu'
+    : o.logisticsMode === 'commute' ? 'Denní dojezd' : o.nights > 0 ? 'S noclehem' : 'Jednodenní dojezd';
+  const nights = o.nights === 0 ? 'Bez noclehu'
     : unit(o.nights, o.nights === 1 ? 'noc' : o.nights < 5 ? 'noci' : 'nocí');
-  $('logisticsSummary').textContent = valid
-    ? `${mode} · ${unit(j.distance, 'km', 3)} tam · ${nf(o.trips)}× tam a zpět · ${unit(o.km, 'km', 3)} celkem · ${nights}`
-    : 'Pro výpočet dopravy doplňte platné zadání a vzdálenost.';
+  const item = (label, value, detail = '') => `<div class="logisticsMetric"><span>${esc(label)}</span><strong>${esc(value)}</strong>${detail ? `<small>${esc(detail)}</small>` : ''}</div>`;
+  $('logisticsSummary').innerHTML = valid
+    ? item('Režim', mode) + item('Zpáteční cesty', nf(o.trips) + '×', unit(o.km, 'km celkem', 3)) + item('Nocleh', nights)
+    : item('Režim', '—') + item('Zpáteční cesty', '—') + item('Nocleh', '—');
+  $('logisticsSummary').dataset.mode = valid ? o.logisticsMode : 'pending';
   $('enableAutoLogistics').hidden = j.logisticsMode !== 'manual';
 }
 
@@ -132,11 +135,11 @@ function strategyDescription() {
 
 function renderComparison(o) {
   const strategy = j.strategy === 5 ? 'Ruční cena' : r.margins[j.strategy - 1]?.[0] || '';
-  $('priceSummary').innerHTML = `<div class="summaryHeading"><h1>Kalkulace · ${thickness(o.t)}</h1><span class="summaryMeta">${esc(strategy)} · ${unit(j.area, 'm²', 2)}</span></div><div class="summaryPrices">`
-    + metric('Cena bez DPH', money(o.price), '', 'main')
-    + metric('Základní cena / m²', money(o.baseUnitPrice), 'bez DPH a příplatku')
-    + metric('Příplatek', money(o.surcharge), o.surcharge ? 'nepřipravenost stavby' : 'bez příplatku')
-    + metric('Cena celkem', money(o.total), j.vat) + '</div>';
+  $('priceSummary').innerHTML = `<div class="quoteHeading"><h1>Nabídka · ${thickness(o.t)}</h1><span>${unit(j.area, 'm²', 2)} · ${esc(strategy)}</span></div>`
+    + `<div class="quotePrice"><span>Cena bez DPH</span><strong>${money(o.price)}</strong></div>`
+    + `<dl class="quoteBreakdown"><div><dt>Základní cena / m²</dt><dd>${money(o.baseUnitPrice)}</dd></div>`
+    + (o.surcharge > 0 ? `<div><dt>Příplatek</dt><dd>${money(o.surcharge)}</dd></div>` : '')
+    + `<div class="quoteTotal"><dt>Celkem <small>${esc(j.vat)}</small></dt><dd>${money(o.total)}</dd></div></dl>`;
   $('strategyExplanation').textContent = strategyDescription();
   $('comparisonNote').textContent = 'R je tepelný odpor samotné izolace.'
     + (j.strategy === 5 ? ' Při ruční ceně mají všechny tloušťky stejnou prodejní cenu za m²; materiál a tepelný odpor se mění.' : '')
@@ -205,7 +208,7 @@ function buildForm() {
     note: 'Prázdné pole = automaticky',
   }));
   $('crewControl').innerHTML = formField(num('crew', 'Posádka (os.)', { step: 1, min: 1 }));
-  $('routeAddressControl').innerHTML = formField(txt('address', 'Místo realizace'));
+  $('routeAddressControl').innerHTML = formField(txt('address', 'Místo realizace', { placeholder: 'Obec nebo adresa zakázky' }));
   $('routeDistanceControl').innerHTML = formField(num('distance', 'Km tam', { placeholder: 'Načíst / zadat' }));
   $('mapyRateFields').innerHTML = [
     txt('originAddress', 'Výchozí město'),
@@ -219,32 +222,35 @@ function buildForm() {
     sel('construction', 'Konstrukce', r.constructions, { wide: 2 }),
     sel('condition', 'Podmínky stavby', choice(r.conditions)),
     sel('cover', 'Zakrytí', choice(r.covers)), sel('finish', 'Dokončení', choice(r.finishes)),
+  ], false, 'job', 'technicalSection');
+  $('pricingControls').innerHTML = [
     sel('strategy', 'Cenová strategie', [...r.margins.map((row, i) => [i + 1, row[0]]), [5, 'Ruční cena']], { numeric: true }),
-    num('manualPrice', 'Základní cena (Kč/m²)', { note: 'Bez DPH a bez případného příplatku.' }),
     sel('vat', 'DPH', r.vats),
-  ], false, 'job', 'technicalSection') + section('Zákazník a nabídka', [
+    num('manualPrice', 'Základní cena (Kč/m²)', { wide: 2, note: 'Bez DPH a bez případného příplatku.' }),
+  ].map(item => formField(item)).join('');
+  $('customerForm').innerHTML = section('Zákazník a nabídka', [
     txt('customerIco', 'IČO zákazníka'), txt('customerDic', 'DIČ zákazníka'),
-    txt('customer', 'Zákazník / firma'), txt('customerAddress', 'Adresa zákazníka', { wide: 2 }),
+    txt('customer', 'Zákazník / firma', { wide: 2 }), txt('customerAddress', 'Adresa zákazníka', { wide: 2 }),
     txt('number', 'Číslo nabídky'), field('date', 'Datum nabídky', 'date', { required: true }),
     txt('contact', 'Kontakt (telefon / e-mail)', { wide: 2 }),
-    txt('detail', 'Upřesnění konstrukce', { wide: 3 }),
-  ], true, 'job', 'customerSection') + section('Upravit dopravu a stravné', [
+    txt('detail', 'Upřesnění konstrukce', { wide: 2 }),
+  ], false, 'job', 'customerSection');
+  $('logisticsControls').innerHTML = section('Ruční úpravy dopravy', [
     sel('logisticsMode', 'Výpočet dopravy', [['auto', 'Automaticky podle vzdálenosti'], ['manual', 'Ruční výjimka']]),
     num('trips', 'Zpáteční výjezdy', { step: 1 }),
     num('nights', 'Noci', { step: 1 }), num('mealDays', 'Dny se stravným', { step: 1 }),
-  ], true, 'job', 'logisticsSection');
-  $('jobForm').querySelector('.customerSection').insertAdjacentHTML('beforeend', '<div id="offerOptions"></div>');
+  ], false, 'job', 'logisticsSection');
   $('offerOptions').innerHTML = section('Podoba nabídky', [
     sel('offerFormat', 'Rozpis ceny', [['summary', 'Souhrnný'], ['detailed', 'Podrobný']], { note: 'Oba rozpisy mají stejnou konečnou cenu.' }),
-    field('includeAlternatives', 'Přiložit porovnání tlouštěk k nabídce', 'checkbox', { wide: 2 }),
+    field('includeAlternatives', 'Přiložit porovnání tlouštěk k nabídce', 'checkbox'),
   ]);
-  $('form').innerHTML = section('4 · Dodavatel a nabídka', [
+  $('form').innerHTML = section('Dodavatel a nabídka', [
     txt('supplier', 'Dodavatel'), txt('supplierAddress', 'Adresa', { wide: 2 }), txt('ico', 'IČO'),
     txt('dic', 'DIČ'), txt('phone', 'Telefon'), txt('email', 'E-mail'), txt('bank', 'Bankovní účet'),
     num('valid', 'Platnost nabídky (dny)', { step: 1 }),
     field('offerTerms', 'Obchodní a platební podmínky', 'textarea', { wide: 3 }),
   ], true, 'rates') + `<details class="section"><summary>Logo v hlavičce nabídky</summary><div class="logoSettings"><label for="logoUpload">Logo PNG nebo JPEG (do 1 MB)</label><input id="logoUpload" type="file" accept="image/png,image/jpeg"><div id="logoPreview"></div><button id="removeLogo" class="btn" type="button">Odebrat logo</button><small id="logoStatus" role="status"></small></div></details>`
-    + section('5 · Pokročilé volby', [
+    + section('Pokročilé volby', [
       sel('thickVariant', 'Vybraná varianta tloušťky', choice(r.variants)),
       sel('layers', 'Počet materiálových vrstev', [[1, '1'], [2, '2']], { numeric: true }),
       num('first', 'První vrstva (mm)'), sel('second', 'Druhá pěna', foams),
@@ -252,12 +258,12 @@ function buildForm() {
       sel('performance', 'Určení výkonu', ['Norma OTZ', 'Ruční výkon']),
       num('manualPerf', 'Ruční výkon (m²/den)'),
       num('hose', 'Délka hadice (m)', { note: 'Evidenční údaj; cenu ani výkon nemění.' }),
-    ], true) + section('6 · Ostatní ruční náklady', [
+    ], true) + section('Ostatní ruční náklady', [
       num('other', 'Další náklady (Kč)'), sel('surcharge', 'Příplatek za nepřipravenost', ['Ne', 'Ano']),
       num('fixed', 'Pevná provize / režie (Kč)'), num('commission', 'Provize z ceny (%)', { max: 99.99 }),
       num('foil', 'Fólie (m²)', { placeholder: 'Automaticky' }), num('tape', 'Páska (bm)', { placeholder: 'Automaticky' }),
       num('bags', 'Pytle (ks)', { step: 1, placeholder: 'Automaticky' }),
-    ], true) + section('7 · Sazby a technické parametry', [
+    ], true) + section('Sazby a technické parametry', [
       num('iso', 'ISO (Kč/kg)'), num('crewCost', 'Posádka (Kč/den)'), num('machine', 'Technologie (Kč/den)'),
       num('ppe', 'OOPP (Kč/den)'), num('km', 'Doprava (Kč/km)'), num('meal', 'Stravné (Kč/os./den)'),
       num('hotel', 'Ubytování (Kč/noc)'), sel('hotelUnit', 'Ubytování za', ['Osoba', 'Posádka']),
@@ -266,12 +272,12 @@ function buildForm() {
       num('bagL', 'Objem pytle (l)'), num('compression', 'Stlačení odpadu (×)'), num('surchargeCost', 'Příplatek (Kč)'),
       num('isoDrum', 'Sud ISO (kg)'), num('cycleL', 'Objem / cyklus (l)'), num('cycleKg', 'Odhad kg / cyklus'),
     ], true, 'rates')
-    + table('8 · Parametry pěn', ['Pěna', 'Kód', 'Kč/kg polyol', 'kg/m³', 'λ', 'Max. mm', 'ISO %', 'ISO kg/l', 'Polyol kg/l', 'Sud kg'], r.foams, ['name', 'code', 'price', 'kg', 'lam', 'max', 'ratio', 'isoD', 'polyD', 'drum'], { table: 'foams', readonly: ['name', 'code'] })
-    + table('9 · Výkonové normy (m²/den)', ['mm', 'S500 rastr', 'S500 přesno', 'S500 volná', 'H200'], r.norms, [0, 1, 2, 3, 4], { table: 'norms', readonly: [0] })
-    + table('10 · Koeficienty podmínek', ['Podmínky', 'Koeficient'], r.conditions, [0, 1], { table: 'conditions', readonly: [0] })
-    + table('11 · Zakrytí', ['Zakrytí', 'Výkon', 'Fólie m²/m²', 'Páska bm/m²'], r.covers, [0, 1, 2, 3], { table: 'covers', readonly: [0] })
-    + table('12 · Koeficienty dokončení', ['Dokončení', 'Koeficient'], r.finishes, [0, 1], { table: 'finishes', readonly: [0] })
-    + table('13 · Cílové marže', ['Strategie', 'Marže (%)'], r.margins, [0, 1], { table: 'margins', readonly: [0] });
+    + table('Parametry pěn', ['Pěna', 'Kód', 'Kč/kg polyol', 'kg/m³', 'λ', 'Max. mm', 'ISO %', 'ISO kg/l', 'Polyol kg/l', 'Sud kg'], r.foams, ['name', 'code', 'price', 'kg', 'lam', 'max', 'ratio', 'isoD', 'polyD', 'drum'], { table: 'foams', readonly: ['name', 'code'] })
+    + table('Výkonové normy (m²/den)', ['mm', 'S500 rastr', 'S500 přesno', 'S500 volná', 'H200'], r.norms, [0, 1, 2, 3, 4], { table: 'norms', readonly: [0] })
+    + table('Koeficienty podmínek', ['Podmínky', 'Koeficient'], r.conditions, [0, 1], { table: 'conditions', readonly: [0] })
+    + table('Zakrytí', ['Zakrytí', 'Výkon', 'Fólie m²/m²', 'Páska bm/m²'], r.covers, [0, 1, 2, 3], { table: 'covers', readonly: [0] })
+    + table('Koeficienty dokončení', ['Dokončení', 'Koeficient'], r.finishes, [0, 1], { table: 'finishes', readonly: [0] })
+    + table('Cílové marže', ['Strategie', 'Marže (%)'], r.margins, [0, 1], { table: 'margins', readonly: [0] });
   prepareCustomerLookup();
   $('logoUpload').addEventListener('change', uploadLogo);
   $('removeLogo').onclick = () => { r.logo = ''; updateLogo(); save(); };
@@ -474,6 +480,34 @@ document.addEventListener('input', event => {
   save();
 });
 
+function showWorkspaceTab(name, focus = false) {
+  const names = ['calculation', 'customer', 'comparison'];
+  if (!names.includes(name)) return;
+  activeWorkspaceTab = name;
+  for (const key of names) {
+    const selected = key === name;
+    $('tab_' + key).setAttribute('aria-selected', String(selected));
+    $('tab_' + key).tabIndex = selected ? 0 : -1;
+    $(key + 'Panel').hidden = !selected;
+  }
+  if (focus) $('tab_' + name).focus();
+}
+
+$('workspaceTabs').addEventListener('click', event => {
+  const button = event.target.closest('button[data-workspace-tab]');
+  if (button) showWorkspaceTab(button.dataset.workspaceTab);
+});
+$('workspaceTabs').addEventListener('keydown', event => {
+  const button = event.target.closest('button[data-workspace-tab]');
+  if (!button || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  const names = ['calculation', 'customer', 'comparison'];
+  const current = names.indexOf(button.dataset.workspaceTab);
+  const index = event.key === 'Home' ? 0 : event.key === 'End' ? names.length - 1
+    : (current + (event.key === 'ArrowRight' ? 1 : -1) + names.length) % names.length;
+  showWorkspaceTab(names[index], true);
+});
+
 function setModal(overlay, open) {
   $(overlay).hidden = !open;
   const anyModal = !$('settingsOverlay').hidden || !$('previewOverlay').hidden;
@@ -583,6 +617,7 @@ function startNewOffer() {
   if (!confirm('Založit novou nabídku? Aktuální zadání a zákazník se vymažou. Dodavatel, sazby, logo a podmínky zůstanou. Aktuální nabídku lze předem stáhnout jako zálohu v Nastavení.')) return;
   replaceState(PURStorage.newOffer(state, DEFAULT, today()));
   notify('Nová nabídka je připravená. Dodavatel a nastavení zůstaly zachované.');
+  showWorkspaceTab('calculation');
   $('job_area').focus();
 }
 
