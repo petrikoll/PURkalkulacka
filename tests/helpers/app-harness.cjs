@@ -37,10 +37,11 @@ function appHarness(initialStorage = {}, options = {}) {
   const context = vm.createContext({
     window, document, navigator: options.navigator ?? {}, location: { protocol: 'https:', reload: options.reload ?? (() => {}) },
     console, Intl, URL, File, Blob, AbortController, atob, btoa, setTimeout, clearTimeout,
+    fetch: options.fetch ?? (async () => { throw new Error('Network disabled in app test'); }),
     confirm: options.confirm ?? (() => true),
   });
   const read = expression => vm.runInContext(expression, context);
-  for (const file of ['calculator', 'storage', 'offers', 'app']) {
+  for (const file of ['calculator', 'storage', 'offers', 'maps', 'routing', 'app']) {
     vm.runInContext(fs.readFileSync(path.join(repository, 'js', file + '.js'), 'utf8'), context, { filename: file + '.js' });
   }
   read('pdfScripts = Promise.resolve()');

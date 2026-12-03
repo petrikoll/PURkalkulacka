@@ -7,6 +7,20 @@ const { DEFAULT, calculate, compareVariants, roundMoney, toCents } = require('..
 const job = overrides => ({ ...DEFAULT.job, ...overrides });
 const rates = () => structuredClone(DEFAULT.rates);
 
+function mapyJob(lengthMeters = 100000) {
+  return job({
+    address: 'Olomouc, Horní náměstí 1', distanceSource: 'mapy',
+    distance: lengthMeters / 1000, paidDays: 2,
+    route: {
+      ...DEFAULT.job.route,
+      originQuery: 'Jeseník', destinationQuery: 'Olomouc, Horní náměstí 1',
+      originName: 'Jeseník', destinationName: 'Horní náměstí 1, Olomouc',
+      startLon: 17.205, startLat: 50.229, endLon: 17.25, endLat: 49.59,
+      lengthMeters, durationSeconds: 6700, calculatedAt: '2026-12-03T10:00:00.000Z',
+    },
+  });
+}
+
 function assertValid(result) {
   assert.deepEqual(result.errors, []);
 }
@@ -16,20 +30,20 @@ test('loads in a browser without a module loader', () => {
   const browser = {};
   vm.runInNewContext(source, browser);
   const calculator = browser.PURCalculator;
-  assert.equal(calculator.calculate(calculator.DEFAULT.job, calculator.DEFAULT.rates).price, 86880);
+  assert.equal(calculator.calculate(calculator.DEFAULT.job, calculator.DEFAULT.rates).price, 91440);
 });
 
-test('retains the original baseline and production estimates', () => {
+test('retains production estimates and includes a return journey on each default work day', () => {
   const result = calculate(job(), rates());
   assertValid(result);
   assert.deepEqual(result.warnings, []);
-  assert.equal(result.cost, 53796.38);
-  assert.equal(result.baseUnitPrice, 724);
-  assert.equal(result.perM, 724);
-  assert.equal(result.effectivePerM, 724);
-  assert.equal(result.price, 86880);
-  assert.equal(result.vat, 10425.60);
-  assert.equal(result.total, 97305.60);
+  assert.equal(result.cost, 56676.38);
+  assert.equal(result.baseUnitPrice, 762);
+  assert.equal(result.perM, 762);
+  assert.equal(result.effectivePerM, 762);
+  assert.equal(result.price, 91440);
+  assert.equal(result.vat, 10972.80);
+  assert.equal(result.total, 102412.80);
   assert.equal(result.perf, 85.9248);
   assert.equal(result.kg, 392.04);
   assert.equal(result.bags, 25);
@@ -38,11 +52,17 @@ test('retains the original baseline and production estimates', () => {
   assert.equal(result.reserve, 2);
   assert.equal(result.days, 2);
   assert.equal(result.hours, 16);
+  assert.equal(result.logisticsMode, 'commute');
+  assert.equal(result.trips, 2);
+  assert.equal(result.nights, 0);
+  assert.equal(result.km, 360);
+  assert.equal(result.travelCost, 5760);
+  assert.equal(result.accommodationCost, 0);
 });
 
 test('manual paid days change costed time without changing the normative estimate or reservation', () => {
   const baseline = calculate(job(), rates());
-  for (const [paidDays, expectedCost] of [[1, 45146.38], [3, 62446.38]]) {
+  for (const [paidDays, expectedCost] of [[1, 45146.38], [3, 68206.38]]) {
     const result = calculate(job({ paidDays }), rates());
     assertValid(result);
     assert.equal(result.normDays, baseline.normDays);
@@ -55,6 +75,235 @@ test('manual paid days change costed time without changing the normative estimat
     assert.deepEqual(result.warnings, paidDays === 1
       ? ['Plán placených dnů je nižší než normový odhad.'] : []);
   }
+});
+
+test('automatic logistics uses daily returns through the distance limit and only intervening nights beyond it', () => {
+  const cases = [
+    [100, 1, 'commute', 1, 0, 200, 3200, 0],
+    [100, 2, 'commute', 2, 0, 400, 6400, 0],
+    [100, 3, 'commute', 3, 0, 600, 9600, 0],
+    [100.001, 1, 'overnight', 1, 0, 200.002, 3200.032, 0],
+    [100.001, 2, 'overnight', 1, 1, 200.002, 3200.032, 1800],
+    [100.001, 3, 'overnight', 1, 2, 200.002, 3200.032, 3600],
+  ];
+  for (const [distance, paidDays, mode, trips, nights, km, travelCost, accommodationCost] of cases) {
+    const input = Object.freeze(job({ distance, paidDays, trips: null, nights: -5 }));
+    const result = calculate(input, rates());
+    assertValid(result);
+    assert.equal(result.logisticsMode, mode);
+    assert.equal(result.trips, trips);
+    assert.equal(result.nights, nights);
+    assert.equal(result.km, km);
+    assert.equal(result.travelCost, travelCost);
+    assert.equal(result.accommodationCost, accommodationCost);
+    assert.equal(new Map(result.costItems).get('Doprava'), travelCost);
+    assert.equal(new Map(result.costItems).get('Stravné a ubytování'), accommodationCost);
+    assert.equal(input.trips, null);
+    assert.equal(input.nights, -5);
+  }
+});
+
+test('an adjustable overnight limit is inclusive and only an absent old setting defaults to 100 km', () => {
+  const settings = rates();
+  settings.overnightThresholdKm = 80;
+  const input = job({ distance: 90, paidDays: 3 });
+  const overnight = calculate(input, settings);
+  assertValid(overnight);
+  assert.equal(overnight.trips, 1);
+  assert.equal(overnight.nights, 2);
+
+  settings.overnightThresholdKm = 0;
+  const atOrigin = calculate({ ...input, distance: 0 }, settings);
+  assertValid(atOrigin);
+  assert.equal(atOrigin.logisticsMode, 'commute');
+  assert.equal(atOrigin.trips, 3);
+  assert.equal(atOrigin.km, 0);
+  assert.equal(atOrigin.nights, 0);
+  assert.equal(calculate({ ...input, distance: 0.001 }, settings).nights, 2);
+
+  delete settings.overnightThresholdKm;
+  assert.equal(calculate({ ...input, distance: 100 }, settings).logisticsMode, 'commute');
+  assert.equal(calculate({ ...input, distance: 100.001 }, settings).logisticsMode, 'overnight');
+  for (const invalid of [null, '', '100', -1, NaN, Infinity]) {
+    settings.overnightThresholdKm = invalid;
+    const result = calculate(input, settings);
+    assert.deepEqual(result.errors, ['Limit vzdálenosti pro nocleh musí být nezáporné číslo.']);
+    assert.equal(Number.isFinite(result.price), false);
+  }
+  for (const logisticsMode of [null, '', 'overnight', true]) {
+    assert.deepEqual(calculate(job({ logisticsMode }), rates()).errors, ['Neplatný režim dopravy.']);
+  }
+});
+
+test('automatic accommodation retains per-crew or per-person rates and independent meal days', () => {
+  const input = job({ distance: 120, paidDays: 3, mealDays: 3 });
+  const settings = rates();
+  const perCrew = calculate(input, settings);
+  assertValid(perCrew);
+  assert.equal(perCrew.trips, 1);
+  assert.equal(perCrew.nights, 2);
+  assert.equal(perCrew.travelCost, 3840);
+  assert.equal(perCrew.accommodationCost, 3600);
+  assert.equal(new Map(perCrew.costItems).get('Stravné a ubytování'), 6300);
+  settings.hotelUnit = 'Osoba';
+  const perPerson = calculate(input, settings);
+  assertValid(perPerson);
+  assert.equal(perPerson.accommodationCost, 7200);
+  assert.equal(new Map(perPerson.costItems).get('Stravné a ubytování'), 9900);
+  assert.equal(perPerson.travelCost, perCrew.travelCost);
+  assert.equal(perPerson.cost - perCrew.cost, 3600);
+});
+
+test('manual logistics and older callers preserve explicit trips, nights and the original price', () => {
+  const legacy = job();
+  delete legacy.logisticsMode;
+  const original = calculate(legacy, rates());
+  assertValid(original);
+  assert.equal(original.logisticsMode, 'manual');
+  assert.equal(original.trips, 1);
+  assert.equal(original.nights, 0);
+  assert.equal(original.cost, 53796.38);
+  assert.equal(original.price, 86880);
+
+  const settings = rates();
+  settings.overnightThresholdKm = null; // An unused automatic limit does not invalidate manual logistics.
+  const input = job({ logisticsMode: 'manual', distance: 120, paidDays: 3, trips: 4, nights: 5 });
+  const manual = calculate(input, settings);
+  assertValid(manual);
+  assert.equal(manual.logisticsMode, 'manual');
+  assert.equal(manual.trips, 4);
+  assert.equal(manual.nights, 5);
+  assert.equal(manual.km, 960);
+  assert.equal(manual.travelCost, 15360);
+  assert.equal(manual.accommodationCost, 9000);
+  for (const key of ['trips', 'nights']) {
+    for (const invalid of [null, -1, 1.5]) {
+      assert.deepEqual(calculate({ ...input, [key]: invalid }, settings).errors,
+        ['Neplatné množství nebo provozní vstup.']);
+    }
+  }
+});
+
+test('a saved Mapy route matches normalized addresses and survives a JSON round trip without mutation', () => {
+  const input = mapyJob(101250.25);
+  input.route.originQuery = '  JESENI\u0301K\n';
+  input.route.destinationQuery = ' OLOMOUC,\t Horní   NÁMĚSTÍ 1 ';
+  input.route.calculatedAt = '2020-01-02T03:04:05Z'; // A saved route does not need a new request merely because it is old.
+  const settings = rates();
+  const before = JSON.stringify({ job: input, rates: settings });
+  const saved = JSON.parse(before);
+  Object.freeze(saved.job.route);
+  Object.freeze(saved.job);
+  const result = calculate(saved.job, saved.rates);
+  assertValid(result);
+  assert.equal(result.logisticsMode, 'overnight');
+  assert.equal(result.km, input.distance * 2);
+  assert.equal(result.nights, 1);
+  assert.equal(JSON.stringify(saved), before);
+});
+
+test('Mapy distances use the exact inclusive 100 km limit and reject a rounded stored distance', () => {
+  for (const [lengthMeters, mode, trips, nights] of [
+    [100000, 'commute', 2, 0],
+    [100000.1, 'overnight', 1, 1],
+  ]) {
+    const input = mapyJob(lengthMeters);
+    const result = calculate(input, rates());
+    assertValid(result);
+    assert.equal(result.logisticsMode, mode);
+    assert.equal(result.trips, trips);
+    assert.equal(result.nights, nights);
+    assert.equal(result.km, lengthMeters / 1000 * 2 * trips);
+    assert.equal(result.travelCost, result.km * DEFAULT.rates.km);
+  }
+  const rounded = mapyJob(100000.1);
+  rounded.distance = 100;
+  const result = calculate(rounded, rates());
+  assert.match(result.errors.join(' '), /Načtěte dojezd znovu/);
+  assert.equal(Number.isFinite(result.price), false);
+});
+
+test('stale saved Mapy routes cannot produce a price after either address or the distance changes', () => {
+  const cases = [
+    ['new destination', (input) => { input.address = 'Brno'; }],
+    ['new origin', (input, settings) => { settings.originAddress = 'Praha'; }],
+    ['blank destination', (input) => { input.address = ' '; }],
+    ['blank origin', (input, settings) => { settings.originAddress = ''; }],
+    ['missing destination query', (input) => { delete input.route.destinationQuery; }],
+    ['missing origin query', (input) => { delete input.route.originQuery; }],
+    ['different route destination', (input) => { input.route.destinationQuery = 'Olomouc, Horní náměstí 2'; }],
+    ['different route origin', (input) => { input.route.originQuery = 'Jesenice'; }],
+    ['different distance', (input) => { input.distance = 90; }],
+    ['different route length', (input) => { input.route.lengthMeters = 90000; }],
+  ];
+  for (const [label, change] of cases) {
+    const input = mapyJob();
+    const settings = rates();
+    change(input, settings);
+    const result = calculate(input, settings);
+    assert.match(result.errors.join(' '), /Uložená trasa Mapy.com.*Načtěte dojezd znovu/, label);
+    assert.equal(result.cost, undefined, label);
+    assert.equal(result.price, undefined, label);
+    assert.ok(compareVariants(input, settings).every(variant => !variant.available), label);
+  }
+});
+
+test('malformed saved Mapy metadata requires a fresh route while zero length and duration remain valid', () => {
+  for (const field of ['lengthMeters', 'durationSeconds']) {
+    for (const value of [undefined, null, '', '100000', -1, NaN, Infinity]) {
+      const input = mapyJob();
+      input.route[field] = value;
+      const result = calculate(input, rates());
+      assert.match(result.errors.join(' '), /Načtěte dojezd znovu/, `${field}: ${value}`);
+      assert.equal(result.price, undefined);
+    }
+  }
+  for (const [field, value] of [
+    ['startLon', null], ['startLon', -180.001], ['startLat', NaN], ['startLat', 90.001],
+    ['endLon', Infinity], ['endLon', 180.001], ['endLat', '49.59'], ['endLat', -90.001],
+    ['originName', ' '], ['destinationName', null], ['restricted', 'false'],
+    ['calculatedAt', null], ['calculatedAt', '2026-12-03'], ['calculatedAt', '2026-13-03T10:00:00Z'],
+  ]) {
+    const input = mapyJob();
+    input.route[field] = value;
+    const result = calculate(input, rates());
+    assert.match(result.errors.join(' '), /Načtěte dojezd znovu/, `${field}: ${value}`);
+    assert.equal(result.price, undefined);
+  }
+  for (const route of [undefined, null, [], {}, 'route']) {
+    const result = calculate({ ...mapyJob(), route }, rates());
+    assert.match(result.errors.join(' '), /Načtěte dojezd znovu/);
+    assert.equal(result.price, undefined);
+  }
+  const samePlace = mapyJob(0);
+  Object.assign(samePlace.route, { durationSeconds: 0, startLon: -180, startLat: 90, endLon: 180, endLat: -90 });
+  const result = calculate(samePlace, rates());
+  assertValid(result);
+  assert.equal(result.travelCost, 0);
+  assert.equal(result.logisticsMode, 'commute');
+  assert.equal(result.nights, 0);
+});
+
+test('only explicit manual distance or a missing legacy source bypasses route metadata validation', () => {
+  for (const distanceSource of [undefined, 'manual']) {
+    const manual = job({ distanceSource, route: null });
+    const result = calculate(manual, rates());
+    assertValid(result);
+    assert.equal(result.price, 91440);
+  }
+  const legacy = job({ route: null });
+  delete legacy.distanceSource;
+  delete legacy.logisticsMode;
+  assert.equal(calculate(legacy, rates()).price, 86880);
+
+  for (const distanceSource of [null, '', 'maps', false, 0, {}, ['manual']]) {
+    const result = calculate({ ...mapyJob(), distanceSource }, rates());
+    assert.match(result.errors.join(' '), /Neplatný zdroj vzdálenosti/);
+    assert.equal(result.price, undefined);
+  }
+  const mismatched = calculate(job({ distanceSource: 'mapy' }), rates());
+  assert.match(mismatched.errors.join(' '), /Načtěte dojezd znovu/);
+  assert.equal(mismatched.price, undefined);
 });
 
 test('working-day length converts hours without changing daily performance or costs', () => {
@@ -158,7 +407,7 @@ test('compares four variants using the original thickness and prices without VAT
   assert.deepEqual(variants.map(variant => variant.thickness), [210, 250, 290, 330]);
   assert.deepEqual(variants.map(variant => variant.selected), [false, false, false, true]);
   assert.deepEqual(variants.map(variant => variant.available), [true, true, true, true]);
-  assert.deepEqual(variants.map(variant => variant.difference), [-23280, -15480, -7800, 0]);
+  assert.deepEqual(variants.map(variant => variant.difference), [-23280, -15600, -7800, 0]);
   assert.equal(input.thick, 250);
   for (const variant of variants) {
     assert.deepEqual(variant.calculation, calculate({ ...input, thickVariant: variant.key }, settings));

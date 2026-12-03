@@ -10,6 +10,7 @@ function price(app) { return app.read('calculate(j, r).price'); }
 function canShare(app) {
   app.input('job_customer', 'Testovací zákazník');
   app.input('job_address', 'Jeseník');
+  app.input('job_distance', '90');
 }
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -18,8 +19,8 @@ test('loads the static entry, renders four variants and updates the actual job f
   const app = appHarness();
   assert.equal(app.document.querySelectorAll('.variantCard').length, 4);
   assert.equal(app.document.querySelectorAll('.variantCard.selected').length, 1);
-  assert.equal(price(app), 86880);
-  assert.ok(compact(app.document.getElementById('priceSummary').textContent).includes('86880Kč'));
+  assert.equal(price(app), 91440);
+  assert.ok(compact(app.document.getElementById('priceSummary').textContent).includes('91440Kč'));
   app.input('job_area', '100');
   assert.equal(app.read('j.area'), 100);
   assert.equal(JSON.parse(app.stored.get('pur-kalkulacka-draft-v1')).job.area, 100);
@@ -32,12 +33,12 @@ test('loads the static entry, renders four variants and updates the actual job f
 test('Ctrl+P builds fresh values, invalid input never prints an old offer', () => {
   const app = appHarness();
   app.window.print();
-  assert.ok(compact(app.printed.at(-1)).includes('86880'));
+  assert.ok(compact(app.printed.at(-1)).includes('91440'));
   app.input('job_area', '100');
   const newPrice = price(app);
   app.window.print();
   assert.ok(compact(app.printed.at(-1)).includes(String(newPrice)));
-  assert.ok(!compact(app.printed.at(-1)).includes('86880'));
+  assert.ok(!compact(app.printed.at(-1)).includes('91440'));
   app.input('job_area', '');
   assert.equal(app.document.getElementById('printBtn').disabled, true);
   app.window.print();
@@ -53,28 +54,33 @@ test('main realization summary separates normative time, reservation and editabl
   assert.equal(app.document.getElementById('settingsOverlay').hidden, true);
   assert.equal(app.document.querySelectorAll('#job_paidDays').length, 1);
   assert.equal(app.document.getElementById('job_paidDays').closest('section'), summary);
-  assert.deepEqual(values(), ['11,2h', '2dny', '2dny', '2']);
+  assert.deepEqual(values(), ['11,2h', '2dny']);
   assert.ok(compact(summary.textContent).includes('1,4dnepři8h/den'));
-  assert.ok(compact(summary.textContent).includes('Hodinypodleplacenýchdnů:16h'));
+  assert.ok(compact(summary.textContent).includes('2dny·16hpodleplacenýchdnů'));
 
+  const paidDaysInput = app.document.getElementById('job_paidDays');
+  const crewInput = app.document.getElementById('job_crew');
+  assert.equal(crewInput.value, '2');
   app.input('job_paidDays', '3');
-  assert.deepEqual(values(), ['11,2h', '2dny', '3dny', '2']);
-  assert.ok(compact(summary.textContent).includes('Hodinypodleplacenýchdnů:24h'));
+  assert.equal(app.document.getElementById('job_paidDays'), paidDaysInput);
+  assert.equal(app.document.getElementById('job_crew'), crewInput);
+  assert.deepEqual(values(), ['11,2h', '2dny']);
+  assert.ok(compact(summary.textContent).includes('3dny·24hpodleplacenýchdnů'));
   assert.equal(JSON.parse(app.stored.get(KEYS.draft)).job.paidDays, 3);
-  assert.notEqual(price(app), 86880);
+  assert.equal(price(app), 110040);
   app.input('job_paidDays', '');
-  assert.deepEqual(values(), ['11,2h', '2dny', '2dny', '2']);
+  assert.deepEqual(values(), ['11,2h', '2dny']);
   assert.equal(app.read('j.paidDays'), null);
-  assert.equal(price(app), 86880);
+  assert.equal(price(app), 91440);
 
   app.input('rates_hours', '6');
-  assert.deepEqual(values(), ['8,4h', '2dny', '2dny', '2']);
-  assert.ok(compact(summary.textContent).includes('Hodinypodleplacenýchdnů:12h'));
-  assert.equal(price(app), 86880);
+  assert.deepEqual(values(), ['8,4h', '2dny']);
+  assert.ok(compact(summary.textContent).includes('2dny·12hpodleplacenýchdnů'));
+  assert.equal(price(app), 91440);
   app.input('rates_hours', '8');
   app.document.querySelector('button[data-variant]').click();
-  assert.deepEqual(values(), ['9,5h', '2dny', '2dny', '2']);
-  assert.equal(price(app), 79080);
+  assert.deepEqual(values(), ['9,5h', '2dny']);
+  assert.equal(price(app), 83760);
 });
 
 test('unavailable performance clears work-time estimates and manual performance restores them', () => {
@@ -82,16 +88,130 @@ test('unavailable performance clears work-time estimates and manual performance 
   const summary = app.document.getElementById('realizationSummary');
   const values = () => [...summary.querySelectorAll('.metric strong')].map(element => compact(element.textContent));
   app.input('job_crew', '1');
-  assert.deepEqual(values(), ['—', '—', '—', '1']);
+  assert.deepEqual(values(), ['—', '—']);
+  assert.equal(app.document.getElementById('job_crew').value, '1');
   assert.ok(!compact(summary.textContent).includes('11,2h'));
   assert.ok(!compact(summary.textContent).includes('16h'));
-  assert.match(summary.textContent, /Zkontrolujte zadání zakázky/);
+  assert.match(summary.textContent, /Doplňte platné zadání/);
   app.input('job_performance', 'Ruční výkon');
   app.input('job_manualPerf', '100');
-  assert.deepEqual(values(), ['9,6h', '2dny', '2dny', '1']);
+  assert.deepEqual(values(), ['9,6h', '2dny']);
   app.read('openPreview()');
   assert.doesNotMatch(app.document.getElementById('previewContent').textContent,
     /Normový odhad práce|Rezervace posádky|Dny zahrnuté do ceny|Hodiny podle placených dnů/);
+});
+
+test('compact workspace keeps route and editable work controls visible and secondary sections closed', () => {
+  const app = appHarness();
+  const doc = app.document;
+  assert.ok(doc.querySelector('.resultSummary #priceSummary'));
+  assert.ok(doc.querySelector('.resultSummary #realizationSummary'));
+  assert.ok(doc.querySelector('#routeSection #job_address'));
+  assert.ok(doc.querySelector('#routeSection #job_distance'));
+  for (const selector of ['.customerSection', '.logisticsSection', '.comparisonSection', '.summaryHelp']) {
+    assert.equal(doc.querySelector(selector).hasAttribute('open'), false);
+  }
+  assert.equal(doc.querySelectorAll('#job_address').length, 1);
+  assert.equal(doc.querySelectorAll('#job_crew').length, 1);
+  assert.equal(doc.getElementById('wrap_job_trips').hidden, true);
+  assert.equal(doc.getElementById('wrap_job_nights').hidden, true);
+  assert.match(doc.getElementById('routeStatus').textContent, /ručně/i);
+});
+
+test('changing days, distance and the settings threshold updates automatic trips and nights', () => {
+  const app = appHarness();
+  const result = () => app.read('calculate(j,r)');
+  app.input('job_paidDays', '3');
+  app.input('job_distance', '100');
+  assert.equal(result().trips, 3);
+  assert.equal(result().nights, 0);
+  assert.equal(result().km, 600);
+  assert.match(app.document.getElementById('logisticsSummary').textContent, /Denní dojezd.*3×.*600 km.*bez noclehu/);
+  app.input('job_distance', '100.001');
+  assert.equal(result().trips, 1);
+  assert.equal(result().nights, 2);
+  assert.equal(result().km, 200.002);
+  assert.match(app.document.getElementById('logisticsSummary').textContent, /Doprava s noclehem.*2 noci/);
+  app.input('rates_overnightThresholdKm', '150');
+  assert.equal(result().trips, 3);
+  assert.equal(result().nights, 0);
+  app.input('rates_overnightThresholdKm', '100');
+  app.input('job_paidDays', '1');
+  assert.equal(result().trips, 1);
+  assert.equal(result().nights, 0);
+  assert.match(app.document.getElementById('logisticsSummary').textContent, /Jednodenní dojezd.*bez noclehu/);
+});
+
+test('manual exception starts from current automatic values and a migrated offer opts in explicitly', () => {
+  const app = appHarness();
+  app.input('job_paidDays', '3');
+  app.input('job_distance', '150');
+  const previous = price(app);
+  app.input('job_logisticsMode', 'manual');
+  assert.equal(app.read('j.trips'), 1);
+  assert.equal(app.read('j.nights'), 2);
+  assert.equal(price(app), previous);
+  assert.equal(app.document.getElementById('job_nights').value, '2');
+  assert.equal(app.document.getElementById('wrap_job_nights').hidden, false);
+  app.input('job_nights', '0');
+  assert.ok(price(app) < previous);
+  app.document.getElementById('enableAutoLogistics').click();
+  assert.equal(price(app), previous);
+  assert.equal(app.document.getElementById('job_logisticsMode').value, 'auto');
+
+  const legacy = appHarness({ [KEYS.draft]: JSON.stringify({ version: 1, job: { area: 120, distance: 90, trips: 1, nights: 0 } }) });
+  assert.equal(price(legacy), 86880);
+  assert.equal(legacy.document.getElementById('enableAutoLogistics').hidden, false);
+  legacy.document.getElementById('enableAutoLogistics').click();
+  assert.equal(price(legacy), 91440);
+  assert.equal(legacy.document.getElementById('enableAutoLogistics').hidden, true);
+});
+
+test('Mapy controls connect route distance to pricing and keep the key outside backup and offer', async () => {
+  const key = 'fixture-map-key-not-a-real-credential';
+  const requests = [];
+  const place = (name, lon, lat) => ({ name, label: 'Město', type: 'regional.municipality',
+    position: { lon, lat }, location: 'Česko' });
+  const app = appHarness({}, { fetch: async (url, options) => {
+    const parsed = new URL(url);
+    requests.push({ url: parsed, options });
+    const data = parsed.pathname.endsWith('/geocode')
+      ? { items: [parsed.searchParams.get('query') === 'Jeseník'
+        ? place('Jeseník', 17.2046, 50.2294) : place('Olomouc', 17.25, 49.59)] }
+      : { length: 100001, duration: 5400, routePoints: [] };
+    return { ok: true, status: 200, json: async () => data };
+  } });
+  app.input('mapyApiKey', key);
+  app.document.getElementById('saveMapyKey').click();
+  assert.equal(app.document.getElementById('mapyApiKey').value, '');
+  app.input('job_address', 'Olomouc');
+  assert.equal(app.read('j.distance'), null);
+  assert.equal(app.document.getElementById('printBtn').disabled, true);
+  app.input('job_paidDays', '3');
+  await app.read('routing.requestRoute()');
+  assert.equal(requests.length, 3);
+  assert.equal(app.read('j.distance'), 100.001);
+  assert.equal(app.read('j.distanceSource'), 'mapy');
+  assert.equal(app.read('calculate(j,r).nights'), 2);
+  assert.equal(app.document.getElementById('printBtn').disabled, false);
+  assert.match(app.document.getElementById('routeStatus').textContent, /Olomouc/);
+  for (const request of requests) {
+    assert.ok(!request.url.href.includes(key));
+    assert.equal(request.options.headers['X-MAPY-API-KEY'], key);
+  }
+  assert.ok(!app.read('PURStorage.exportBackup(state)').includes(key));
+  app.read('openPreview()');
+  assert.ok(!app.document.getElementById('previewContent').textContent.includes(key));
+  assert.ok(!JSON.stringify(app.read('previewModel')).includes(key));
+  app.read('closePreview()');
+  app.input('job_address', 'Jiné místo');
+  assert.equal(app.read('j.distance'), null);
+  assert.equal(app.document.getElementById('job_distance').value, '');
+  app.window.print();
+  assert.match(app.printed.at(-1), /Nabídku nelze vytisknout/);
+  app.input('job_distance', '80');
+  assert.equal(app.read('j.distanceSource'), 'manual');
+  assert.equal(app.read('calculate(j,r).trips'), 3);
 });
 
 test('visible preview and PDF use the same frozen model while native print after closing uses new data', async () => {

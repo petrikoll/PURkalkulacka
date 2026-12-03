@@ -1131,87 +1131,299 @@ textarea {
 .fieldHelp {
   font-weight: normal;
 }
-.mainSummary {
-  margin-bottom: 12px;
+/* Price and work share a compact summary with stable editable controls. */
+.resultSummary {
+  margin-bottom: 8px;
 }
 .summaryHeading {
-  padding: 12px 14px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 6px 10px;
 }
 .summaryHeading h1 {
-  font-size: 18px;
-  margin: 0 0 4px;
-}
-.summaryHeading p {
+  font-size: 16px;
+  line-height: 1.3;
   margin: 0;
-  font-size: 12px;
+}
+.summaryMeta {
   color: var(--muted);
-  max-width: 90ch;
+  font-size: 13px;
 }
 .summaryPrices {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 8px;
   border-top: 1px solid var(--line);
 }
-.summaryPrices .metric strong {
+.resultSummary .metric {
+  padding: 6px 10px;
+  line-height: 1.25;
+}
+.resultSummary .metric span,
+#realizationSummary .field label {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.resultSummary .metric strong {
+  font-size: 23px;
+  line-height: 1.3;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.realizationSummary {
-  margin-bottom: 12px;
+.summaryPrices .metric.main strong {
+  font-size: 26px;
 }
-.realizationSummary h2 {
-  padding: 10px 14px;
-  font-size: 16px;
+.resultSummary .metric small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.25;
 }
-.realizationMetrics {
+#realizationSummary {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.realizationMetrics .metric {
-  padding: 12px 14px;
-}
-.realizationMetrics .metric span,
-.realizationMetrics .metric small,
-.realizationControls .field label,
-.realizationControls .fieldHelp {
-  font-size: 14px;
-}
-.realizationMetrics .metric strong {
-  margin: 3px 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.realizationMetrics .metric small {
-  display: block;
-}
-.realizationControls {
-  display: grid;
-  grid-template-columns: minmax(240px, 360px) minmax(0, 1fr);
-  gap: 12px 24px;
-  padding: 12px 14px;
   border-top: 1px solid var(--line);
   background: #f8fafb;
 }
-.realizationControls .field input {
-  min-height: 40px;
-  max-width: 240px;
+#realizationMetrics {
+  display: contents;
+}
+#realizationSummary .metric {
+  border-right: 1px solid var(--line);
+}
+#realizationSummary .metric strong {
+  font-size: 20px;
+  margin: 2px 0;
+}
+#paidDaysControl, #crewControl {
+  padding: 6px 10px;
+  min-width: 0;
+}
+#paidDaysControl {
+  border-right: 1px solid var(--line);
+}
+#realizationSummary .field {
+  gap: 3px;
+}
+#realizationSummary input {
+  width: 110px;
+  max-width: 100%;
+  height: 32px;
+  padding: 3px 7px;
   font-size: 16px;
 }
-.realizationControls p {
-  align-self: center;
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-  max-width: 62ch;
+#realizationSummary .fieldHelp {
+  line-height: 1.25;
 }
-@media screen and (min-width: 1051px) {
-  .jobform .section:nth-child(3) .fields {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
+.summaryHelp {
+  border-top: 1px solid var(--line);
+}
+.summaryHelp summary {
+  padding: 5px 10px;
+  font-size: 12px;
+  background: white;
+}
+.summaryHelp p {
+  margin: 7px 10px;
+  max-width: 100ch;
+  color: var(--muted);
+  font-size: 13px;
+}
+.routeSection {
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+.routeFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px auto auto;
+  align-items: end;
+  gap: 8px;
+}
+.routeFields .field label, #mapySettings .field label {
+  font-size: 13px;
+}
+.routeFields input {
+  min-width: 0;
+  height: 34px;
+}
+.routeFields .btn {
+  min-height: 34px;
+  padding: 5px 10px;
+  justify-content: center;
+}
+.mapyAttribution {
+  align-self: end;
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 2px;
+}
+.mapyAttribution img {
+  display: block;
+  height: 14px;
+  width: auto;
+}
+.routeStatusLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  padding-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.logisticsLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+}
+#routeStatus[data-state="error"] {
+  color: #8f2f28;
+}
+#routeStatus[data-state="warning"] {
+  color: #714911;
+}
+#logisticsSummary {
+  font-size: 13px;
+  font-weight: 600;
+}
+#enableAutoLogistics {
+  font-size: 12px;
+  padding: 4px 8px;
+}
+#routeCandidates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px;
+  background: #f0f7f6;
+  border-radius: 4px;
+}
+#routeCandidates .routeCandidateField {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+#routeCandidates label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+#routeCandidates select {
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid #cbd6da;
+  border-radius: 4px;
+  background: white;
+  padding: 5px;
+}
+#routeCandidates p {
+  flex-basis: 100%;
+  margin: 0;
+}
+#mapyRateFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mapyKeySettings {
+  padding: 0 12px 12px;
+}
+.mapyKeyControls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mapyKeyControls .field {
+  flex: 1 1 250px;
+}
+.mapyKeySettings p {
+  margin: 7px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+#mapyAllowedHost {
+  overflow-wrap: anywhere;
+}
+/* Named sections keep the form layout independent of section order. */
+#jobForm {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+#jobForm > .section {
+  grid-column: auto;
+}
+#jobForm > .section > .fields {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 8px 10px 10px;
+  gap: 7px 10px;
+}
+#jobForm > .customerSection > .fields {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#jobForm > .logisticsSection > .fields {
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+}
+#jobForm .fields .field {
+  grid-column: span 1;
+}
+#jobForm .fields .span2,
+#jobForm #wrap_job_condition,
+#jobForm #wrap_job_customer {
+  grid-column: span 2;
+}
+#jobForm .fields .span3 {
+  grid-column: 1 / -1;
+}
+#jobForm .field label {
+  font-size: 13px;
+  line-height: 1.25;
+}
+#jobForm .field input, #jobForm .field select {
+  height: 34px;
+  font-size: 14px;
+}
+#jobForm .section h3, #jobForm summary, .comparisonSection > summary {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+#jobForm #offerOptions {
+  border-top: 1px solid var(--line);
+}
+#offerOptions .section {
+  border: 0;
+  border-radius: 0;
+}
+#offerOptions .fields {
+  grid-template-columns: 1fr 2fr;
+}
+#jobForm #offerOptions .checkfield {
+  grid-column: auto;
+}
+#jobForm #offerOptions input[type="checkbox"] {
+  height: 20px;
+}
+#alert {
+  margin: 0 0 8px;
 }
 .comparisonSection {
-  margin: 20px 0 16px;
+  margin: 8px 0;
+}
+.comparisonMeta {
+  margin-left: 8px;
+  font-weight: normal;
+  color: var(--muted);
+}
+.comparisonSection #comparisonNote {
+  margin: 8px 10px;
+}
+.comparisonSection .variantCards {
+  margin: 0 10px 10px;
 }
 .sectionHeading {
   display: flex;
@@ -1360,13 +1572,13 @@ textarea {
   .variantCards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .summaryPrices, .realizationMetrics {
+  .summaryPrices, #realizationSummary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .summaryPrices .metric:nth-child(2), .realizationMetrics .metric:nth-child(2) {
+  .summaryPrices .metric:nth-child(2), #realizationSummary .metric:nth-child(2) {
     border-right: 0;
   }
-  .summaryPrices .metric:nth-child(-n+2), .realizationMetrics .metric:nth-child(-n+2) {
+  .summaryPrices .metric:nth-child(-n+2), #realizationSummary .metric {
     border-bottom: 1px solid var(--line);
   }
 }
@@ -1386,16 +1598,10 @@ textarea {
     display: none;
   }
   .summaryHeading {
-    padding: 10px 11px 0;
+    padding: 6px 10px;
   }
   .summaryHeading h1 {
     font-size: 16px;
-  }
-  .realizationControls {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .realizationMetrics .metric {
-    padding: 10px 11px;
   }
   .variantCards {
     gap: 7px;
@@ -1443,5 +1649,51 @@ textarea {
   }
   #offer th {
     print-color-adjust: exact;
+  }
+}
+
+@media screen and (max-width: 1050px) {
+  #jobForm > .technicalSection > .fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #jobForm #wrap_job_condition {
+    grid-column: span 1;
+  }
+}
+@media screen and (max-width: 760px) {
+  #jobForm > .section > .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #jobForm #wrap_job_construction,
+  #jobForm #wrap_job_condition,
+  #jobForm #wrap_job_logisticsMode {
+    grid-column: 1 / -1;
+  }
+  #jobForm .field input, #jobForm .field select,
+  .routeFields input, #routeCandidates select {
+    height: 36px;
+    font-size: 16px;
+  }
+  .routeFields {
+    grid-template-columns: minmax(0, 1fr) 110px auto;
+  }
+  #routeAddressControl {
+    grid-column: 1 / -1;
+  }
+  .routeFields .btn {
+    min-height: 36px;
+  }
+  #realizationSummary input {
+    height: 36px;
+  }
+  #offerOptions .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #mapyRateFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .comparisonMeta {
+    display: block;
+    margin: 2px 0 0;
   }
 }

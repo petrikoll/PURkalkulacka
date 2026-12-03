@@ -17,6 +17,13 @@
       condition: 'Vysoký strop / lešení',
       cover: 'Minimální zakrytí',
       distance: 90,
+      distanceSource: 'manual',
+      route: {
+        originQuery: '', destinationQuery: '', originName: '', destinationName: '',
+        startLon: null, startLat: null, endLon: null, endLat: null,
+        lengthMeters: null, durationSeconds: null, calculatedAt: '', restricted: false,
+      },
+      logisticsMode: 'auto',
       strategy: 2,
       vat: '12 %',
       manualPrice: 620,
@@ -53,6 +60,7 @@
       customerDic: ''
     },
     rates: {
+      originAddress: 'Jeseník',
       supplier: 'Petr Drochýtek',
       supplierAddress: 'Na Úbočí 551/6, 790 01 Jeseník',
       ico: '23169249',
@@ -69,6 +77,7 @@
       meal: 450,
       hotel: 1800,
       hotelUnit: 'Posádka',
+      overnightThresholdKm: 100,
       foilCost: 3.5,
       tapeCost: 1.4,
       bagCost: 12,
@@ -187,6 +196,31 @@
   const findRow = (table, key) => typeof key === 'string' && key.length
     ? asArray(table).find(row => Array.isArray(row) && row[0] === key) : undefined;
   const fromCents = cents => cents / 100;
+  const normalizeRouteQuery = value => typeof value === 'string'
+    ? value.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('cs') : '';
+
+  function hasValidSavedRoute(job, rates) {
+    const route = job.route;
+    if (!route || typeof route !== 'object' || Array.isArray(route)) return false;
+    const origin = normalizeRouteQuery(rates.originAddress);
+    const destination = normalizeRouteQuery(job.address);
+    const coordinate = (value, limit) => Number.isFinite(value) && Math.abs(value) <= limit;
+    return Boolean(origin && destination &&
+      normalizeRouteQuery(route.originQuery) === origin &&
+      normalizeRouteQuery(route.destinationQuery) === destination &&
+      typeof route.originName === 'string' && route.originName.trim() &&
+      typeof route.destinationName === 'string' && route.destinationName.trim() &&
+      coordinate(route.startLon, 180) && coordinate(route.startLat, 90) &&
+      coordinate(route.endLon, 180) && coordinate(route.endLat, 90) &&
+      isNonnegative(route.lengthMeters) && isNonnegative(route.durationSeconds) &&
+      // The adapter stores this exact quotient. Do not accept rounded km that
+      // could move a route across the inclusive accommodation threshold.
+      job.distance === route.lengthMeters / 1000 &&
+      typeof route.restricted === 'boolean' &&
+      typeof route.calculatedAt === 'string' &&
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(route.calculatedAt) &&
+      Number.isFinite(Date.parse(route.calculatedAt)));
+  }
 
   const isVariantKey = key => typeof key === 'string' && key.trim().length > 0;
 
@@ -273,6 +307,11 @@
     const methods = asArray(rates.methods);
     const constructions = asArray(rates.constructions);
     const overlap = job.method === methods[0] ? job.overlap : 0;
+    // Older direct callers retain their explicit trips/nights. New jobs use
+    // automatic logistics, while the stored manual inputs remain untouched.
+    const logisticsMode = job.logisticsMode === undefined ? 'manual' : job.logisticsMode;
+    const distanceSource = job.distanceSource === undefined ? 'manual' : job.distanceSource;
+    const overnightThreshold = rates.overnightThresholdKm === undefined ? 100 : rates.overnightThresholdKm;
     output.t = thickness;
     output.over = overlap;
 
@@ -291,8 +330,15 @@
         !isNonnegative(job.extra) || job.extra >= 100 || !isNonnegative(job.hose)) {
       fail('Neplatné technické zadání.');
     }
-    if (!isNonnegative(job.distance) || !isNonnegativeInteger(job.trips) ||
-        !isNonnegativeInteger(job.nights) || !isNonnegativeInteger(job.crew) || job.crew < 1 ||
+    if (!['auto', 'manual'].includes(logisticsMode)) fail('Neplatný režim dopravy.');
+    if (!['manual', 'mapy'].includes(distanceSource)) {
+      fail('Neplatný zdroj vzdálenosti. Zadejte kilometry ručně nebo znovu načtěte dojezd.');
+    } else if (distanceSource === 'mapy' && !hasValidSavedRoute(job, rates)) {
+      fail('Uložená trasa Mapy.com je neplatná nebo neodpovídá zadaným místům. Načtěte dojezd znovu.');
+    }
+    if (!isNonnegative(job.distance) ||
+        (logisticsMode === 'manual' && (!isNonnegativeInteger(job.trips) || !isNonnegativeInteger(job.nights))) ||
+        !isNonnegativeInteger(job.crew) || job.crew < 1 ||
         !isNonnegativeInteger(job.mealDays) || !isNonnegative(job.other) || !isNonnegative(job.fixed) ||
         !isNonnegative(job.commission) || job.commission >= 100 ||
         (!isBlank(job.paidDays) && (!isNonnegativeInteger(job.paidDays) || job.paidDays < 1)) ||
@@ -308,6 +354,9 @@
     if (!nonnegativeRates.every(isNonnegative) || !positiveRates.every(isPositive) ||
         !['Osoba', 'Posádka'].includes(rates.hotelUnit)) {
       fail('Neplatné sazby nebo parametry.');
+    }
+    if (logisticsMode === 'auto' && !isNonnegative(overnightThreshold)) {
+      fail('Limit vzdálenosti pro nocleh musí být nezáporné číslo.');
     }
     if (output.errors.length) return output;
 
@@ -380,7 +429,13 @@
     output.days = isBlank(job.paidDays) ? output.reserve : job.paidDays;
     output.hours = output.days * rates.hours;
     output.cyclesDay = output.cycles / output.normDays;
-    output.km = job.distance * 2 * job.trips;
+    const overnight = logisticsMode === 'auto' && job.distance > overnightThreshold;
+    output.logisticsMode = logisticsMode === 'auto' ? (overnight ? 'overnight' : 'commute') : 'manual';
+    output.trips = logisticsMode === 'auto' ? (overnight ? 1 : output.days) : job.trips;
+    output.nights = logisticsMode === 'auto' ? (overnight ? Math.max(0, output.days - 1) : 0) : job.nights;
+    output.km = job.distance * 2 * output.trips;
+    output.travelCost = output.km * rates.km;
+    output.accommodationCost = output.nights * rates.hotel * (rates.hotelUnit === 'Osoba' ? job.crew : 1);
     if ((isBlank(job.foil) && !isNonnegative(cover[2])) ||
         (isBlank(job.tape) && !isNonnegative(cover[3]))) {
       fail('Neplatné množství zakrytí nebo odpadu.');
@@ -399,9 +454,8 @@
       ['Fólie, páska, pytle', output.foil * rates.foilCost + output.tape * rates.tapeCost + output.bags * rates.bagCost],
       ['Posádka', output.days * rates.crewCost],
       ['Stroj a OOPP', output.days * (rates.machine + rates.ppe)],
-      ['Doprava', output.km * rates.km],
-      ['Stravné a ubytování', job.crew * job.mealDays * rates.meal +
-        job.nights * rates.hotel * (rates.hotelUnit === 'Osoba' ? job.crew : 1)],
+      ['Doprava', output.travelCost],
+      ['Stravné a ubytování', job.crew * job.mealDays * rates.meal + output.accommodationCost],
       ['Ostatní / pevná provize', job.other + job.fixed],
     ];
     // Keep the full cost precision for the strategy and actual margin calculations.

@@ -80,11 +80,16 @@ test('app shell installs atomically and serves the same version online and offli
   assert.equal(await online.text(), '<html>INSTALLED VERSION</html>');
   app.setOffline(true);
   assert.equal(await (await app.request('./', 'navigate')).text(), '<html>INSTALLED VERSION</html>');
-  for (const name of ['calculator', 'storage', 'offers', 'app']) {
+  const offlineFetchCount = app.events.fetched.length;
+  for (const name of ['calculator', 'storage', 'offers', 'maps', 'routing', 'app']) {
     const response = await app.request('./js/' + name + '.js');
     assert.equal(response.status, 200);
     assert.ok((await response.text()).length > 100);
   }
+  const mapyLogo = await app.request('./public/mapy/logo.svg');
+  assert.equal(mapyLogo.status, 200);
+  assert.match(await mapyLogo.text(), /<svg[\s>]/);
+  assert.equal(app.events.fetched.length, offlineFetchCount, 'cached scripts and Mapy attribution must not require a network request');
 });
 
 test('a PDF asset unavailable at install is cached after its first successful use', async () => {
@@ -122,11 +127,14 @@ test('an accepted update activates and cleans only this app cache and known lega
   assert.equal(app.events.claimed, 1);
 });
 
-test('ARES, unrelated paths and writes are never intercepted', async () => {
+test('ARES, Mapy API, unrelated paths and writes are never intercepted', async () => {
   const app = runtime();
   assert.equal(await app.request('https://ares.gov.cz/api/test'), undefined);
+  assert.equal(await app.request('https://api.mapy.com/v1/geocode?query=Jesenik'), undefined);
+  assert.equal(await app.request('https://api.mapy.com/v1/routing/route?start=17.2,50.2&end=17.3,50.3'), undefined);
   assert.equal(await app.request('https://example.test/other/script.js'), undefined);
   assert.equal(await app.request('./js/app.js', 'cors', 'POST'), undefined);
+  assert.equal(app.events.fetched.length, 0);
 });
 
 for (const directory of ['pdf', 'public/pdf']) {

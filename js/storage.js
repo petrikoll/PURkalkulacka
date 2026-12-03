@@ -43,6 +43,27 @@
       throw new Error('Záloha neobsahuje nabídku a nastavení.');
     }
     const state = merge(defaults(original), value);
+    // Existing offers explicitly priced their own trips and nights. Adopting
+    // the new automatic rule must not silently change those stored prices.
+    if (value.job.logisticsMode === undefined) {
+      if (['area', 'distance', 'trips', 'nights'].some(key => Object.prototype.hasOwnProperty.call(value.job, key))) {
+        state.job.logisticsMode = 'manual';
+      }
+    } else {
+      // Keep explicitly malformed values visible to calculator validation;
+      // generic merge would otherwise replace an object with the default.
+      state.job.logisticsMode = clone(value.job.logisticsMode);
+    }
+    // Missing sources belong to older manual distances. Explicit malformed
+    // sources must reach validation instead of laundering stale routes as manual.
+    state.job.distanceSource = value.job.distanceSource === undefined ? 'manual' : clone(value.job.distanceSource);
+    state.rates.originAddress = String(state.rates.originAddress ?? '');
+    for (const key of ['originQuery', 'destinationQuery', 'originName', 'destinationName', 'calculatedAt']) {
+      state.job.route[key] = String(state.job.route[key] ?? '');
+    }
+    // Do not turn malformed imported flags into an apparently unrestricted route.
+    const restricted = object(value.job.route) ? value.job.route.restricted : undefined;
+    state.job.route.restricted = restricted === undefined ? false : clone(restricted);
     // Older hand-edited backups may use a number for an identifier. Keep what
     // the text input displays and what the customer document receives identical.
     for (const [scope, keys] of [

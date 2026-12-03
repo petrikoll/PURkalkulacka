@@ -45,7 +45,7 @@ test('summary quantity uses exact area and the base unit price, with a separate 
 });
 
 test('detailed prices are assigned in cents and add to the same sales price as the summary', () => {
-  const job = { nights: 1, mealDays: 1, other: 750, surcharge: 'Ano', fixed: 493.99, commission: 3.71 };
+  const job = { logisticsMode: 'manual', nights: 1, mealDays: 1, other: 750, surcharge: 'Ano', fixed: 493.99, commission: 3.71 };
   const summary = offer(job);
   const detailed = offer({ ...job, offerFormat: 'detailed' });
   assert.deepEqual(summary.totals, detailed.totals);
@@ -61,6 +61,34 @@ test('detailed prices are assigned in cents and add to the same sales price as t
   for (const value of [JSON.stringify(detailed), renderOffer(detailed), JSON.stringify(buildPdfDefinition(detailed))]) {
     assert.doesNotMatch(value, /provize|marže|náklad|costItems|commission|normDays|493.99/i);
   }
+});
+
+test('detailed accommodation uses calculated nights and ignores stale manual nights during automatic commuting', () => {
+  const overnightJob = { distance: 140, paidDays: 3, nights: 0 };
+  const summary = offer(overnightJob);
+  const detailed = offer({ ...overnightJob, offerFormat: 'detailed' });
+  const accommodation = detailed.items.find(item => item.label === 'Zázemí');
+  assert.equal(accommodation.description, 'Ubytování · 2\u00a0noci');
+  assert.deepEqual(detailed.totals, summary.totals);
+  assert.equal(sumItems(detailed), sumItems(summary));
+  for (const rendered of [renderOffer(detailed), JSON.stringify(buildPdfDefinition(detailed))]) {
+    assert.match(rendered, /Ubytování · 2\s*noci/);
+    assert.doesNotMatch(rendered, /logisticsMode|overnightThresholdKm|normDays|normHours|travelCost|accommodationCost/);
+  }
+
+  const commuting = offer({ offerFormat: 'detailed', distance: 100, paidDays: 3, nights: 7, mealDays: 1 });
+  assert.equal(commuting.items.find(item => item.label === 'Zázemí').description, 'Zázemí při realizaci');
+  assert.equal(commuting.items.find(item => item.label === 'Doprava').description, '600\u00a0km celkem');
+  assert.doesNotMatch(renderOffer(commuting), /Ubytování/);
+  assert.doesNotMatch(JSON.stringify(buildPdfDefinition(commuting)), /Ubytování/);
+  const sameDay = offer({ offerFormat: 'detailed', distance: 140, paidDays: 1, nights: 7 });
+  assert.equal(sameDay.items.some(item => item.label === 'Zázemí'), false);
+
+  const { job, rates } = inputs({ offerFormat: 'detailed', logisticsMode: 'manual', nights: 2 });
+  const oldCalculation = calculate(job, rates);
+  delete oldCalculation.nights;
+  const compatible = createOffer(job, rates, oldCalculation);
+  assert.equal(compatible.items.find(item => item.label === 'Zázemí').description, 'Ubytování · 2\u00a0noci');
 });
 
 test('detailed preparation describes the actual calculator quantities in both document views', () => {
@@ -103,16 +131,17 @@ test('zero work weights fall back to the base line, and a zero-price active surc
 
 test('all four VAT modes use the calculated rates and the same Czech wording in HTML and PDF', () => {
   for (const [vat, rate, amount, total, label] of [
-    ['12 %', 0.12, 10425.6, 97305.6, 'DPH 12 %'],
-    ['21 %', 0.21, 18244.8, 105124.8, 'DPH 21 %'],
-    ['Neplátce', 0, 0, 86880, 'Dodavatel není plátcem DPH.'],
-    ['Přenesení daňové povinnosti', 0, 0, 86880, 'Daň odvede zákazník – přenesení daňové povinnosti.'],
+    ['12 %', 0.12, 10972.8, 102412.8, 'DPH 12 %'],
+    ['21 %', 0.21, 19202.4, 110642.4, 'DPH 21 %'],
+    ['Neplátce', 0, 0, 91440, 'Dodavatel není plátcem DPH.'],
+    ['Přenesení daňové povinnosti', 0, 0, 91440, 'Daň odvede zákazník – přenesení daňové povinnosti.'],
   ]) {
     const model = offer({ vat });
-    assert.deepEqual(model.totals, { vatMode: vat, vatRate: rate, price: 86880, vat: amount, total });
+    assert.deepEqual(model.totals, { vatMode: vat, vatRate: rate, price: 91440, vat: amount, total });
     assert.ok(dom(model).querySelector('.printtotal').textContent.includes(label));
     assert.ok(JSON.stringify(buildPdfDefinition(model)).includes(label));
   }
+  assert.equal(offer({ logisticsMode: 'manual' }).totals.price, 86880);
   const incomplete = offer({ vat: 'Vyberte režim', date: '2026-02-30' }, { supplier: '', valid: null });
   assert.equal(incomplete.issued, '');
   assert.equal(incomplete.validThrough, '');
@@ -254,6 +283,6 @@ test('malformed logos preserve a real PDF and produce a visible-warning message'
     assert.match(warnings[0], warning);
     assert.ok(!bytes.includes('/Subtype /Image'));
     assert.equal(model.logo, acceptedLogo);
-    assert.equal(model.totals.total, 97305.60);
+    assert.equal(model.totals.total, 102412.80);
   }
 });

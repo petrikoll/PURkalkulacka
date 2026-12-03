@@ -167,6 +167,8 @@
     const items = [baseItem];
     if (job.offerFormat === 'detailed' && baseItem.amount !== null) {
       const costs = new Map(calculation.costItems);
+      const nights = finite(Object.prototype.hasOwnProperty.call(calculation, 'nights')
+        ? calculation.nights : job.nights);
       const groups = [
         {
           label: 'Izolace a aplikace',
@@ -185,7 +187,7 @@
         },
         {
           label: 'Zázemí',
-          description: job.nights > 0 ? 'Ubytování · ' + overnightStay(job.nights) : 'Zázemí při realizaci',
+          description: nights > 0 ? 'Ubytování · ' + overnightStay(nights) : 'Zázemí při realizaci',
           weight: costs.get('Stravné a ubytování'),
         },
         {

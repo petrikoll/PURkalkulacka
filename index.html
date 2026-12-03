@@ -47,34 +47,45 @@
 <span>Je připravená nová verze kalkulačky.</span>
 <button type="button" class="btn" id="updateApp">Uložit a aktualizovat</button>
 </div>
-<section id="priceSummary" class="panel mainSummary" aria-label="Výsledná cena">
-</section>
-<section id="realizationSummary" class="panel realizationSummary" aria-labelledby="realizationTitle">
-<h2 id="realizationTitle">Realizace</h2>
-<div id="realizationMetrics" class="realizationMetrics">
+<section class="panel resultSummary" aria-label="Cena a realizace">
+<div id="priceSummary" aria-label="Výsledná cena">
 </div>
-<div class="realizationControls">
+<section id="realizationSummary" aria-label="Realizace">
+<div id="realizationMetrics">
+</div>
 <div id="paidDaysControl">
 </div>
-<p>Čas je odhad pro celou posádku. Cesta, příprava a úklid nejsou rozpočítané na samostatné hodiny.</p>
+<div id="crewControl">
 </div>
 </section>
-<div id="jobForm" class="jobform">
+<details class="summaryHelp">
+<summary>Jak se počítá cena a čas</summary>
+<p id="strategyExplanation"></p>
+<p>Normový čas platí pro celou posádku. Rezervace je zaokrouhlená na celé pracovní dny. Prázdné pole „Dny v ceně“ použije tuto rezervaci; ruční změna upraví náklady, normový odhad zachová. Cesta, příprava a úklid nejsou rozpočítané na samostatné hodiny.</p>
+</details>
+</section>
+<section id="routeSection" class="section routeSection" aria-label="Místo realizace a doprava">
+<div class="routeFields">
+<div id="routeAddressControl"></div>
+<div id="routeDistanceControl"></div>
+<button id="calculateRoute" class="btn" type="button">Načíst dojezd</button>
+<a class="mapyAttribution" href="https://mapy.com/" target="_blank" rel="noopener noreferrer" aria-label="Mapy.com"><img src="./public/mapy/logo.svg" alt="Mapy.com"></a>
 </div>
+<div class="routeStatusLine"><span>Výchozí město: <strong id="routeOriginName">Jeseník</strong>.</span> <span id="routeStatus" role="status"></span></div>
+<div id="routeCandidates" hidden></div>
+<div class="logisticsLine"><strong id="logisticsSummary"></strong><button id="enableAutoLogistics" class="btn" type="button" hidden>Použít automatické pravidlo</button></div>
+</section>
 <div class="alert" id="alert" hidden role="status">
 </div>
-<section class="comparisonSection" aria-labelledby="comparisonTitle">
-<div class="sectionHeading">
-<h2 id="comparisonTitle">Porovnání tlouštěk</h2>
-<p>Výchozí tloušťka −40 / +0 / +40 / +80 mm</p>
+<div id="jobForm" class="jobform">
 </div>
+<details class="section comparisonSection">
+<summary id="comparisonTitle">Porovnání tlouštěk <span class="comparisonMeta">−40 / +0 / +40 / +80 mm</span></summary>
 <p id="comparisonNote" class="muted">
 </p>
 <div id="variantCards" class="variantCards">
 </div>
-</section>
-<div id="offerOptions">
-</div>
+</details>
 </main>
 <div id="settingsOverlay" hidden>
 <section id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
@@ -83,6 +94,15 @@
 <button class="btn" id="closeSettings" type="button">Hotovo</button>
 </div>
 <div class="dialogBody">
+<details class="section" id="mapySettings">
+<summary>Doprava a Mapy.com</summary>
+<div id="mapyRateFields" class="fields"></div>
+<div class="mapyKeySettings">
+<div class="mapyKeyControls"><div class="field"><label for="mapyApiKey">API klíč Mapy.com</label><input id="mapyApiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="Vložit API klíč"></div><button id="saveMapyKey" class="btn" type="button">Uložit klíč</button><button id="removeMapyKey" class="btn" type="button" hidden>Odebrat klíč</button></div>
+<small id="mapyKeyStatus" role="status"></small>
+<p>Klíč se ukládá jen v tomto prohlížeči a není součástí záloh ani nabídek. V účtu Mapy.com povolte služby Geocoding a Routing a doménu <code id="mapyAllowedHost"></code>. <a href="https://developer.mapy.com/my-account/api-key-security/" target="_blank" rel="noopener noreferrer">Nastavení klíče</a></p>
+</div>
+</details>
 <details class="section" id="internalCalculation">
 <summary>Interní kalkulace a cykly</summary>
 <div class="internalResults">
@@ -185,6 +205,10 @@
 <script src="./js/storage.js">
 </script>
 <script src="./js/offers.js">
+</script>
+<script src="./js/maps.js">
+</script>
+<script src="./js/routing.js">
 </script>
 <script src="./js/app.js">
 </script>
