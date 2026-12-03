@@ -1,29 +1,87 @@
-const CACHE = 'pur-pwa-kompaktni-6';
+'use strict';
+
 const ROOT = new URL('./', self.location.href).href;
-const ASSETS = ['./','./index.html','./manifest.webmanifest','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./icon-maskable.png'];
-const PDF_ASSETS = ['pdfmake.min.js','vfs_fonts.js','offer-pdf.js'];
-const PUBLISHED_PDF = PDF_ASSETS.map(file => './pdf/' + file);
-const SOURCE_PDF = PDF_ASSETS.map(file => './public/pdf/' + file);
-const CACHEABLE_ASSETS = [...ASSETS,...PUBLISHED_PDF,...SOURCE_PDF];
+const PREFIX = 'pur-pwa-' + encodeURIComponent(new URL(ROOT).pathname) + '-';
+// Change the release suffix whenever an app-shell file changes.
+const RELEASE = 'packages-1-2-v2';
+const CACHE = PREFIX + RELEASE;
+const ASSETS = [
+  './', './index.html', './styles.css', './js/calculator.js', './js/storage.js',
+  './js/offers.js', './js/app.js', './manifest.webmanifest', './apple-touch-icon.png',
+  './icon-192.png', './icon-512.png', './icon-maskable.png',
+];
+const PDF_FILES = ['pdfmake.min.js', 'vfs_fonts.js', 'offer-pdf.js', 'offer-model-pdf.js'];
+const PDF_ASSETS = ['./pdf/', './public/pdf/'].flatMap(directory => PDF_FILES.map(file => directory + file));
+const CACHEABLE = new Set([...ASSETS, ...PDF_ASSETS].map(path => new URL(path, ROOT).href));
+
+function usable(response, url) {
+  return response && response.ok && response.type !== 'opaque'
+    && (!url.endsWith('.js') || !response.headers.get('content-type')?.includes('text/html'));
+}
+
+async function cachePdf(cache) {
+  // PDF support must not prevent the calculator from installing. A missing PDF
+  // asset is retried and cached on its first successful use by the fetch handler.
+  for (const directory of ['./pdf/', './public/pdf/']) {
+    const results = await Promise.all(PDF_FILES.map(async file => {
+      const url = new URL(directory + file, ROOT).href;
+      try {
+        const response = await fetch(url, { cache: 'reload' });
+        if (!usable(response, url)) return false;
+        await cache.put(url, response);
+        return true;
+      } catch { return false; }
+    }));
+    if (results.every(Boolean)) return;
+  }
+}
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(async cache => {
-    await cache.addAll(ASSETS);
-    try {
-      await cache.addAll(PUBLISHED_PDF);
-    } catch {
-      await cache.addAll(SOURCE_PDF).catch(() => {});
-    }
-    await self.skipWaiting();
-  }));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(ASSETS.map(path => new Request(new URL(path, ROOT), { cache: 'reload' })));
+    await cachePdf(cache);
+    // Existing pages keep their complete version until the user accepts update.
+  })());
 });
-self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k=>k.startsWith('pur-pwa-') && k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key !== CACHE && (
+      key.startsWith(PREFIX) || key === 'pur-pwa-kompaktni-6'
+    )).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+async function cachedAsset(request) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (usable(response, request.url)) {
+    try { await cache.put(request, response.clone()); }
+    catch { /* Online use still works if browser storage is full. */ }
+  }
+  return response;
+}
+
 self.addEventListener('fetch', event => {
- const req=event.request;
- if(req.method!=='GET'||!req.url.startsWith(ROOT))return;
- if(req.mode==='navigate') {
-  event.respondWith(fetch(req).then(response => {if(!response.ok) return caches.open(CACHE).then(c=>c.match('./index.html')).then(cached=>cached||response); return response;}).catch(()=>caches.open(CACHE).then(c=>c.match('./index.html'))));
- } else if(CACHEABLE_ASSETS.some(p=>new URL(p,ROOT).href===req.url)){
-  event.respondWith(caches.open(CACHE).then(cache=>cache.match(req)).then(cached=>cached||fetch(req)));
- }
+  const request = event.request;
+  if (request.method !== 'GET' || !request.url.startsWith(ROOT)) return;
+  if (request.mode === 'navigate') {
+    event.respondWith((async () => {
+      // Cache-first navigation matches the JS/CSS version installed together.
+      const cache = await caches.open(CACHE);
+      const shell = await cache.match(new URL('./index.html', ROOT).href);
+      return shell || fetch(request);
+    })());
+  } else if (CACHEABLE.has(request.url)) {
+    event.respondWith(cachedAsset(request));
+  }
 });
