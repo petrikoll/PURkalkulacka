@@ -1,387 +1,234 @@
-<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#183942"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="PUR"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="icon" type="image/png" href="./icon-192.png"><title>PUR | Kalkulačka</title><style>
-:root{font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:#172c35;background:#edf1f3;--accent:#17666b;--line:#dce4e7;--muted:#60717b}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #289eaa;outline-offset:2px}header{background:#183942;color:white;border-bottom:1px solid #244e56}header .bar{max-width:1160px;margin:auto;padding:12px 20px;display:flex;align-items:center;gap:12px}.brand{font-size:19px;font-weight:750;letter-spacing:-.4px}.brand small{font-size:12px;color:#b9d1d6;font-weight:500;letter-spacing:0;margin-left:10px}.push{flex:1}.btn{border:1px solid #ccd8dc;border-radius:6px;padding:8px 13px;background:#fff;color:#203b43;font-weight:650;display:inline-flex;align-items:center;gap:8px}.btn svg{width:18px;height:18px}.btn.primary{background:#d9eceb;border-color:#d9eceb;color:#15454a}.btn.gear{padding:8px;color:#fff;background:transparent;border-color:#6b8990}.btn:disabled{opacity:.55;cursor:not-allowed}main{max-width:1160px;margin:0 auto;padding:18px 20px 24px}.jobline{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}.jobline h1{font-size:18px;line-height:1.3;margin:0}.tag{border:1px solid #d5e0e3;background:#fff;border-radius:4px;padding:3px 8px;font-size:12px;color:#50646c}.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}.panel{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}.panel h2{margin:0;padding:10px 14px;font-size:13px;font-weight:700;border-bottom:1px solid var(--line);background:#f8fafb}.hero{grid-column:span 12;display:grid;grid-template-columns:1.6fr repeat(3,1fr);background:#fff;gap:0}.metric{padding:13px 15px;border-right:1px solid var(--line);min-width:0}.metric:last-child{border:0}.metric span,.kpi span{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:clamp(19px,2.4vw,27px);letter-spacing:-.6px;white-space:nowrap;font-variant-numeric:tabular-nums}.metric.main strong{color:var(--accent);font-size:clamp(25px,3vw,34px)}.metric small{font-size:11px;color:var(--muted)}.c4{grid-column:span 4}.c6{grid-column:span 6}.c8{grid-column:span 8}.kv{padding:5px 13px 9px}.kv>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid #edf1f3;font-size:13px}.kv>div:last-child{border:0}.kv strong{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.kv .total{font-weight:700;color:var(--accent);border-top:1px solid #cbd9dc}.kpis{display:grid;grid-template-columns:1fr 1fr}.kpi{padding:12px 14px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}.kpi:nth-child(even){border-right:0}.kpi strong{display:block;font-size:21px;letter-spacing:-.4px;font-variant-numeric:tabular-nums}.kpi:nth-last-child(-n+2){border-bottom:0}.strategies{display:grid;grid-template-columns:repeat(5,1fr);gap:0}.strategy{padding:9px 13px;border-right:1px solid var(--line)}.strategy:last-child{border:0}.strategy.active{background:#e5f1ef;box-shadow:inset 0 -3px var(--accent)}.strategy span{display:block;font-size:11px;color:var(--muted)}.strategy strong{display:block;font-size:17px}.strategy small{font-size:11px;color:var(--muted)}.alert{padding:9px 12px;background:#fff3df;color:#714911;border:1px solid #ead4ac;border-radius:6px;margin-bottom:12px;font-size:13px}.alert[hidden]{display:none}.error{background:#fff0ee;color:#8f2f28;border-color:#eac0bc}dialog{border:0;border-radius:10px;padding:0;width:min(940px,calc(100% - 24px));max-height:calc(100dvh - 28px);box-shadow:0 12px 60px #102b3955;color:inherit}dialog::backdrop{background:#13293290}.dialogHead{position:sticky;top:0;background:#183942;color:white;display:flex;align-items:center;justify-content:space-between;padding:11px 17px;z-index:3}.dialogHead h2{margin:0;font-size:17px}.dialogHead .btn{padding:5px 10px}.dialogBody{padding:13px;background:#f0f3f5}.section{border:1px solid var(--line);background:white;border-radius:6px;margin-bottom:10px;overflow:hidden}.section h3,summary{margin:0;padding:9px 12px;background:#f8fafb;font-size:13px;font-weight:750;cursor:default;border-bottom:1px solid var(--line)}summary{cursor:pointer}details:not([open]) summary{border:0}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;padding:10px 12px 12px}.field{display:flex;flex-direction:column;min-width:0;gap:3px}.field label{font-size:11.5px;font-weight:650;color:#455d66}.field input,.field select{width:100%;height:34px;padding:5px 8px;border:1px solid #cbd6da;border-radius:4px;color:#18323c;background:#fff}.field input[readonly]{background:#edf1f3}.field[hidden]{display:none}.span2{grid-column:span 2}.span3{grid-column:span 3}.settingsTable{overflow-x:auto;padding:8px 12px 12px}.settingsTable table{border-collapse:collapse;width:100%;font-size:12px}.settingsTable td,.settingsTable th{padding:5px;border-bottom:1px solid #e4e9eb;text-align:left;white-space:nowrap}.settingsTable input{width:85px;height:29px;border:1px solid #cbd6da;border-radius:4px;padding:4px}.settingsTable th{color:#60717b;font-weight:600}.foot{position:sticky;bottom:0;background:white;display:flex;align-items:center;justify-content:space-between;padding:9px 15px;border-top:1px solid var(--line);z-index:3}.foot small{color:var(--muted)}.printdoc{display:none}.bad{color:#a73530!important}.note{font-size:11px;color:var(--muted);padding:0 14px 9px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}@media(max-width:850px){.hero{grid-template-columns:repeat(2,1fr)}.metric:nth-child(2){border-right:0}.metric:nth-child(-n+2){border-bottom:1px solid var(--line)}.c4{grid-column:span 6}.c8{grid-column:span 12}}@media(max-width:570px){main{padding:12px}.bar{padding:10px!important}.brand small{display:none}.c4,.c6{grid-column:span 12}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.span3{grid-column:span 2}.strategies{grid-template-columns:repeat(2,1fr)}.strategy{border-bottom:1px solid var(--line)}.metric strong{font-size:19px}.metric.main strong{font-size:24px}.jobline h1{font-size:15px}}@page{size:A4;margin:16mm 16mm}@media print{body{background:white;color:#1c3037;font:11pt/1.45 Arial,sans-serif}header,main,dialog{display:none!important}.printdoc{display:block!important}.printdoc h1{font-size:26pt;margin:0;color:#17666b}.printdoc h2{font-size:12pt;margin:22px 0 8px;border-bottom:1px solid #b5c8cb;padding-bottom:5px}.printhead{border-bottom:3px solid #17666b;padding-bottom:12px}.printcols{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:18px}.printdoc table{border-collapse:collapse;width:100%;margin-top:12px;font-size:10pt}.printdoc th,.printdoc td{padding:8px 5px;border-bottom:1px solid #d1dadd;text-align:right}.printdoc th:first-child,.printdoc td:first-child{text-align:left}.printdoc th{background:#edf3f3}.printtotal{margin-left:auto;width:65%;margin-top:18px}.printtotal div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #d6e0e2}.printtotal .grand{font-size:16pt;font-weight:bold;border-top:2px solid #17666b;color:#17666b}.printdoc section,.printdoc table{break-inside:avoid}.printdoc .meta{font-size:10pt;color:#516970}.printdoc p{margin:5px 0}.printdoc .end{margin-top:25px;border-top:1px solid #cbd8da;padding-top:8px;font-size:10pt}}
-#settingsOverlay[hidden]{display:none!important}#settingsOverlay{position:fixed;inset:0;z-index:1000;background:#13293290;padding:14px;display:flex;align-items:flex-start;justify-content:center;overflow:auto}#settings{position:relative;background:#fff;border-radius:10px;width:min(940px,100%);max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;box-shadow:0 12px 60px #102b3955;overscroll-behavior:contain;color:inherit}#settings input,#settings select{pointer-events:auto;user-select:text;-webkit-user-select:text;touch-action:manipulation}body.settings-open{overflow:hidden}@media(max-width:570px){#settingsOverlay{padding:6px}#settings{max-height:calc(100dvh - 12px)}#settings input,#settings select{font-size:16px}}@media print{#settingsOverlay{display:none!important}}
-header .bar,main{max-width:1360px}header{position:sticky;top:0;z-index:10}header .bar{padding:9px 16px}main{padding:12px 16px 20px}.jobform{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;align-items:start}.jobform .section{margin:0;box-shadow:none}.jobform .section:nth-child(3){grid-column:1/-1}.jobform .section:nth-child(3) .fields{grid-template-columns:repeat(6,minmax(0,1fr))}.jobform .section h3{padding:7px 10px}.jobform .fields{gap:6px 9px;padding:8px 10px 10px}.jobform .field{gap:2px}.jobform .field input,.jobform .field select{height:30px;font-size:13px;padding:3px 7px}.jobform .field label{font-size:11.5px}.jobform .section:nth-child(1) .fields,.jobform .section:nth-child(2) .fields{grid-template-columns:repeat(4,minmax(0,1fr))}.jobform .section:nth-child(1) .span3,.jobform .section:nth-child(2) .span3{grid-column:span 4}.jobline{margin:0 0 8px}.grid{gap:8px}.panel h2{padding:7px 11px}.metric{padding:8px 11px}.metric strong{font-size:23px}.metric.main strong{font-size:28px}.kv{padding:4px 10px 6px}.kv>div{padding:4px 0;font-size:12px}.kpi{padding:7px 11px}.kpi strong{font-size:18px}.strategy{padding:7px 10px}.note{padding:0 11px 6px}.btn.gear{padding:7px 11px}.actions{display:flex;gap:8px}#previewOverlay[hidden]{display:none!important}#previewOverlay{position:fixed;inset:0;z-index:1100;display:flex;justify-content:center;align-items:flex-start;padding:14px;background:#13293290;overflow:auto}#previewDialog{width:min(920px,100%);background:#edf1f3;border-radius:9px;overflow:auto;max-height:calc(100dvh - 28px);box-shadow:0 12px 60px #102b3955}#previewMissing{margin:10px 16px 0}.offerpaper{background:white;margin:16px auto;width:min(794px,calc(100% - 32px));padding:45px;color:#1c3037;font:14px/1.45 Arial,sans-serif;box-shadow:0 1px 5px #102b3922}.offerpaper h1{font-size:32px;margin:0;color:#17666b}.offerpaper h2{font-size:16px;margin:22px 0 8px;border-bottom:1px solid #b5c8cb;padding-bottom:5px}.offerpaper .printhead{border-bottom:3px solid #17666b;padding-bottom:12px}.offerpaper .printcols{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:18px}.offerpaper table{border-collapse:collapse;width:100%;margin-top:12px;font-size:13px}.offerpaper th,.offerpaper td{padding:8px 5px;border-bottom:1px solid #d1dadd;text-align:right}.offerpaper th:first-child,.offerpaper td:first-child{text-align:left}.offerpaper th{background:#edf3f3}.offerpaper .printtotal{margin-left:auto;width:65%;margin-top:18px}.offerpaper .printtotal div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #d6e0e2}.offerpaper .grand{font-size:20px;font-weight:bold;border-top:2px solid #17666b;color:#17666b}.offerpaper .meta{font-size:13px;color:#516970}.offerpaper p{margin:5px 0}.offerpaper .end{margin-top:25px;border-top:1px solid #cbd8da;padding-top:8px;font-size:13px}
-@media(max-width:1050px){.jobform .section:nth-child(1) .fields,.jobform .section:nth-child(2) .fields{grid-template-columns:repeat(3,minmax(0,1fr))}.jobform .section:nth-child(1) .span3,.jobform .section:nth-child(2) .span3{grid-column:span 3}.jobform .section:nth-child(3) .fields{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:760px){.jobform{grid-template-columns:1fr}.jobform .section:nth-child(3){grid-column:auto}.jobform .field input,.jobform .field select{font-size:16px;height:36px}}@media(max-width:480px){.jobform .section:nth-child(n) .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.jobform .section:nth-child(n) .span3{grid-column:span 2}.offerpaper{padding:16px;margin:8px auto;width:calc(100% - 16px)}.offerpaper .printcols{grid-template-columns:1fr}.offerpaper .printtotal{width:100%}.offerpaper table{font-size:11px}.btn.gear span{display:none}}@media print{#previewOverlay{display:none!important}body.settings-open{overflow:visible}header{position:static}}
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#183942">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PUR">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<title>PUR | Kalkulačka</title>
+<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./workspace.css">
+</head>
+<body>
+<header id="workspaceHeader">
+<div class="bar">
+<div class="brand">PUR <small>Kalkulačka zakázek</small>
+</div>
+<div class="push">
+</div>
+<button class="btn" id="newOfferBtn" type="button">Nová nabídka</button>
 
-@media screen{header .bar{padding-top:calc(9px + env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}main{padding-bottom:calc(20px + env(safe-area-inset-bottom))}#settingsOverlay,#previewOverlay{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}}@media screen and (max-width:760px){.jobform .field input,.jobform .field select,#settings input,#settings select{font-size:16px}.btn{min-height:44px}.bar{padding-top:calc(10px + env(safe-area-inset-top))!important}.metric strong{white-space:normal;overflow-wrap:anywhere}.offerpaper table{table-layout:fixed;overflow-wrap:anywhere}.offerpaper .printtotal{width:100%}}
-
-/* Compact form-first workspace */
-@media screen {
- header .bar,main{max-width:1180px}
- main{padding-top:12px}
- .jobform{margin:0;gap:8px;align-items:start;grid-template-columns:1fr 1fr}
- .jobform .section h3{padding:7px 10px;font-size:13px}
- .jobform .fields{padding:8px 10px 10px;gap:6px 8px}
- .jobform .section:nth-child(1) .fields,.jobform .section:nth-child(2) .fields{grid-template-columns:repeat(4,minmax(0,1fr))}
- .jobform .section:nth-child(1) .span3,.jobform .section:nth-child(2) .span3{grid-column:span 4}
- .jobform .section:nth-child(3) .fields{grid-template-columns:repeat(6,minmax(0,1fr))}
- .jobform .field label{font-size:11.5px;line-height:1.25}
- .jobform .field input,.jobform .field select{height:32px;min-width:0}
- #alert{margin-top:8px;margin-bottom:0}
- .internalResults{padding:10px;background:#edf1f3}
- .internalResults .jobline{margin-bottom:8px}
- .internalResults .grid{grid-template-columns:repeat(12,minmax(0,1fr))}
- .internalResults .hero{grid-template-columns:repeat(2,minmax(0,1fr))}
- .internalResults .c4{grid-column:span 6}
- .internalResults .c8{grid-column:span 12}
- .internalResults .metric:nth-child(2){border-right:0}
- .internalResults .metric:nth-child(-n+2){border-bottom:1px solid var(--line)}
- .internalResults .metric strong{white-space:normal;overflow-wrap:anywhere}
- .internalResults .kv strong{white-space:normal}
-}
-@media screen and (max-width:1050px){
- .jobform .section:nth-child(1) .fields,.jobform .section:nth-child(2) .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
- .jobform .section:nth-child(1) .span3,.jobform .section:nth-child(2) .span3{grid-column:span 3}
- .jobform .section:nth-child(3) .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media screen and (max-width:760px){
- .jobform{grid-template-columns:minmax(0,1fr)}
- .jobform .section:nth-child(3){grid-column:auto}
- .jobform .field input,.jobform .field select{height:37px;font-size:16px}
- .internalResults .c4{grid-column:span 12}
-}
-@media screen and (max-width:480px){
- main{padding:8px 10px 16px}
- .jobform .section:nth-child(n) .fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
- .jobform .section:nth-child(n) .span3{grid-column:span 2}
- .jobform #wrap_job_construction,.jobform #wrap_job_condition,.jobform #wrap_job_customer,.jobform #wrap_job_contact{grid-column:span 2}
- .jobform .section h3{padding:6px 9px}
- .jobform .fields{padding:7px 9px 9px}
- .jobform .field label{font-size:11px}
- .jobform .field input,.jobform .field select{height:36px}
- .internalResults{padding:6px}
-}
-@media screen and (min-width:1051px){.jobform #wrap_job_customer,.jobform #wrap_job_condition,.jobform #wrap_job_cover,.jobform #wrap_job_finish,.jobform #wrap_job_strategy{grid-column:span 2}}
-
-#previewDialog .dialogHead{flex-wrap:wrap;column-gap:8px}
-#previewDialog .dialogHead h2{flex:1;min-width:0;line-height:1.2}
-#previewDialog .actions{flex:none}
-#previewDialog .actions .btn{white-space:nowrap}
-#previewDialog .previewCloseIcon{display:none}
-#shareStatus{flex:0 0 100%;padding-top:6px;color:#d9eceb;font-size:12px}
-#shareStatus:empty{position:absolute}
-@media screen and (max-width:570px){
-  #previewDialog .dialogHead{padding:8px 10px}
-  #previewDialog .dialogHead h2{font-size:15px}
-  #previewDialog .actions{gap:6px}
-  #previewDialog .actions .btn{min-width:44px;min-height:44px;justify-content:center;gap:4px;padding:5px 8px}
-  #previewDialog .previewCloseText{display:none}
-  #previewDialog .previewCloseIcon{display:block}
-}
-@media screen and (max-width:370px){#doPrint svg{display:none}}
-
-#customerLookupStatus{color:#455d66;font-size:12px;line-height:1.3}
-#customerLookupStatus:empty{position:absolute}
-#retryCustomerLookup{align-self:flex-start;text-align:left}
-#retryCustomerLookup[hidden]{display:none}
-</style></head><body><header><div class="bar"><div class="brand">PUR <small>Kalkulačka zakázek</small></div><div class="push"></div><button class="btn primary" id="printBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Náhled</button><button class="btn gear" id="settingsBtn" type="button" title="Nastavení" aria-label="Nastavení"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 3h4l.7 2.8 2 .9 2.5-1.4 2.8 2.8-1.4 2.5.9 2L24 13v-2l-2.8-.7M21 14l-2.8.7-.9 2 1.4 2.5-2.8 2.8-2.5-1.4-2 .9L10 24" style="display:none"/><path d="M9.8 3h4.4l.6 2.5 2 .9 2.2-1.3 2 3.8-2.1 1.5.1 2.2 2 1.6-2 3.8-2.3-1.2-1.9 1-.6 2.5H9.8l-.6-2.5-2-1-2.2 1.2-2-3.8 2-1.6.1-2.2L3 8.9l2-3.8 2.2 1.3 2-.9z"/></svg><span>Nastavení</span></button></div></header>
-<main><div id="jobForm" class="jobform"></div><div class="alert" id="alert" hidden role="status"></div>
+<button class="btn gear" id="settingsBtn" type="button" title="Nastavení" aria-label="Nastavení">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="12" cy="12" r="3"/>
+<path d="M10 3h4l.7 2.8 2 .9 2.5-1.4 2.8 2.8-1.4 2.5.9 2L24 13v-2l-2.8-.7M21 14l-2.8.7-.9 2 1.4 2.5-2.8 2.8-2.5-1.4-2 .9L10 24" style="display:none"/>
+<path d="M9.8 3h4.4l.6 2.5 2 .9 2.2-1.3 2 3.8-2.1 1.5.1 2.2 2 1.6-2 3.8-2.3-1.2-1.9 1-.6 2.5H9.8l-.6-2.5-2-1-2.2 1.2-2-3.8 2-1.6.1-2.2L3 8.9l2-3.8 2.2 1.3 2-.9z"/>
+</svg>
+<span>Nastavení</span>
+</button>
+</div>
+<div id="mobileQuote" class="mobileQuote" aria-label="Stručná cena nabídky">
+<div class="mobilePriceValue"><span id="mobilePriceLabel">Cena bez DPH</span><strong id="mobilePrice" aria-live="polite" aria-atomic="true">—</strong></div>
+<a id="mobileSummaryLink" class="mobileSummaryLink" href="#resultSummary">Cena a čas</a>
+</div>
+</header>
+<main id="workspace">
+<div id="storageWarning" class="alert error" role="status" hidden>
+<span id="storageMessage"></span>
+<button type="button" class="btn" id="reloadStored" hidden>Načíst uložené údaje</button>
+</div>
+<div id="notice" class="alert" role="status" hidden>
+</div>
+<div id="updateNotice" class="alert updateNotice" role="status" hidden>
+<span>Je připravená nová verze kalkulačky.</span>
+<button type="button" class="btn" id="updateApp">Uložit a aktualizovat</button>
+</div>
+<div class="alert" id="alert" hidden role="status" tabindex="-1"></div>
+<div class="workspaceLayout">
+<div class="workspaceInputs">
+<div id="workspaceTabs" class="workspaceTabs" role="tablist" aria-label="Část nabídky">
+<button id="tab_calculation" type="button" role="tab" aria-selected="true" aria-controls="calculationPanel" data-workspace-tab="calculation">Kalkulace</button>
+<button id="tab_customer" type="button" role="tab" aria-selected="false" aria-controls="customerPanel" data-workspace-tab="customer" tabindex="-1">Zákazník a nabídka</button>
+<button id="tab_comparison" type="button" role="tab" aria-selected="false" aria-controls="comparisonPanel" data-workspace-tab="comparison" tabindex="-1">Porovnání tlouštěk</button>
+</div>
+<section id="calculationPanel" class="workspaceTabPanel" role="tabpanel" aria-labelledby="tab_calculation">
+<div id="jobForm" class="jobform"></div>
+<section id="routeSection" class="section routeSection" aria-labelledby="routeTitle">
+<div class="sectionTitle"><h2 id="routeTitle">Doprava a nocleh</h2><span class="originBadge">Základna: <strong id="routeOriginName">Jeseník</strong></span></div>
+<div class="routeBody">
+<div class="routeFields">
+<div id="routeAddressControl"></div>
+<button id="calculateRoute" class="btn" type="button">Spočítat dojezd</button>
+</div>
+<div id="routeCandidates" hidden></div>
+<div class="routeStatusLine"><span id="routeStatus" role="status" aria-live="polite"></span><a class="mapyAttribution" href="https://mapy.com/" target="_blank" rel="noopener noreferrer" aria-label="Mapy.com"><img src="./public/mapy/logo.svg" alt="Mapy.com"></a></div>
+<p id="routeWarning" class="routeWarning" role="status" hidden></p>
+<div class="routeTotals"><div id="routeDistanceControl"></div><div id="logisticsSummary" aria-label="Vypočtená doprava"></div></div>
+<button id="enableAutoLogistics" class="btn" type="button" hidden>Použít automatické pravidlo</button>
+<details class="routeDetails"><summary>Detail trasy a ruční úpravy</summary><p id="routeDetailsText"></p><div id="logisticsControls"></div></details>
+</div>
+</section>
+</section>
+<section id="customerPanel" class="workspaceTabPanel" role="tabpanel" aria-labelledby="tab_customer" hidden>
+<div id="customerForm"></div>
+<div id="offerOptions"></div>
+</section>
+<section id="comparisonPanel" class="workspaceTabPanel" role="tabpanel" aria-labelledby="tab_comparison" hidden>
+<section class="section comparisonSection" aria-labelledby="comparisonTitle">
+<div class="sectionTitle"><h2 id="comparisonTitle">Porovnání tlouštěk</h2><span class="comparisonMeta">−40 / +0 / +40 / +80 mm</span></div>
+<p id="comparisonNote" class="muted"></p>
+<div id="variantCards" class="variantCards"></div>
+</section>
+</section>
+</div>
+<aside id="resultSummary" class="resultSummary" aria-label="Cena a realizace" tabindex="-1">
+<section class="quoteCard" aria-label="Cena nabídky">
+<div id="priceSummary" aria-label="Výsledná cena"></div>
+<div id="pricingControls" class="fields"></div>
+<div class="quoteActions"><button class="btn primary" id="printBtn" type="button">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/>
+<circle cx="12" cy="12" r="3"/>
+</svg>Náhled nabídky</button></div>
+</section>
+<section id="realizationSummary" class="section" aria-labelledby="realizationTitle">
+<div class="sectionTitle"><h2 id="realizationTitle">Práce a posádka</h2></div>
+<div id="realizationMetrics"></div>
+<div class="workControls"><div id="paidDaysControl"></div><div id="crewControl"></div></div>
+<details class="summaryHelp"><summary>Jak se počítá cena a čas</summary><p id="strategyExplanation"></p><p>Normový čas platí pro celou posádku. Rezervace je zaokrouhlená na celé pracovní dny. Prázdné pole „Dny v ceně“ použije tuto rezervaci; ruční změna upraví náklady, normový odhad zachová. Cesta, příprava a úklid nejsou rozpočítané na samostatné hodiny.</p></details>
+</section>
+</aside>
+</div>
 </main>
-<div id="settingsOverlay" hidden><section id="settings" role="dialog" aria-labelledby="settingsTitle"><div class="dialogHead"><h2 id="settingsTitle">Nastavení</h2><button class="btn" id="closeSettings" type="button">Hotovo</button></div><div class="dialogBody"><details class="section" id="internalCalculation"><summary>Interní kalkulace a cykly</summary><div class="internalResults"><div class="jobline"><h1 id="jobTitle">Kalkulace</h1><span class="tag" id="jobSpec"></span><span class="tag" id="jobMethod"></span></div><div class="grid"><div class="panel hero" id="hero"></div><section class="panel c4"><h2>Materiál</h2><div class="kv" id="material"></div></section><section class="panel c4"><h2>Realizace</h2><div class="kpis" id="work"></div><div class="kv" id="workExtra"></div></section><section class="panel c4"><h2>Náklady bez DPH</h2><div class="kv" id="costs"></div></section><section class="panel c4"><h2>Cykly · Graco E-30i</h2><div class="kpis" id="cycles"></div><div class="note" id="cycleMethod"></div></section><section class="panel c8"><h2>Cenové varianty bez DPH</h2><div class="strategies" id="strategies"></div></section></div></div></details><div id="form"></div></div><div class="foot"><small id="saveStatus">Uloženo v prohlížeči</small><button class="btn" type="button" id="reset">Výchozí hodnoty</button></div></section></div><div id="previewOverlay" hidden><section id="previewDialog" role="dialog" aria-modal="true" aria-labelledby="previewTitle"><div class="dialogHead"><h2 id="previewTitle">Náhled nabídky</h2><div class="actions"><button class="btn primary" id="doPrint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3h12v6M6 17H3v-8h18v8h-3M6 14h12v7H6z"/><path d="M17 11h1"/></svg>Tisk</button>
-<button class="btn" id="shareOfferBtn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2"/></svg>Sdílet</button>
-<button class="btn" id="closePreview" type="button" aria-label="Zavřít"><span class="previewCloseText">Zavřít</span><svg class="previewCloseIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-</div><div id="shareStatus" role="status"></div></div><div id="previewMissing" class="alert" hidden></div>
-<article id="previewContent" class="offerpaper"></article></section></div><article class="printdoc" id="offer"></article>
-<script>
-const DEFAULT = {"job": {"area": 120, "thick": 250, "foam": "S500 – měkká", "method": "Rastr s ořezem", "construction": "Šikmá střecha mezi krokvemi", "condition": "Vysoký strop / lešení", "cover": "Minimální zakrytí", "distance": 90, "strategy": 2, "vat": "12 %", "manualPrice": 620, "number": "", "customer": null, "address": null, "contact": null, "date": "", "detail": null, "trips": 1, "paidDays": null, "nights": 0, "crew": 2, "mealDays": 0, "other": 0, "thickVariant": "Zadaná", "layers": 1, "first": 30, "second": "H200 / SF 640100", "overlap": 25, "extra": 8.0, "finish": "Standardní úklid", "performance": "Norma OTZ", "manualPerf": null, "hose": 62, "surcharge": "Ne", "fixed": 0, "commission": 0, "foil": null, "tape": null, "bags": null, "customerAddress": "", "customerIco": "", "customerDic": ""}, "rates": {"supplier": "Petr Drochýtek", "supplierAddress": "Na Úbočí 551/6, 790 01 Jeseník", "ico": "23169249", "phone": "+420 703 426 566", "email": "pdrochytek@gmail.com", "bank": "1668332173/0800", "dic": null, "valid": 14, "iso": 73, "crewCost": 6500, "machine": 1800, "ppe": 350, "km": 16, "meal": 450, "hotel": 1800, "hotelUnit": "Posádka", "foilCost": 3.5, "tapeCost": 1.4, "bagCost": 12, "hours": 8, "bagL": 120, "compression": 1, "surchargeCost": 3500, "isoDrum": 250, "cycleL": 0.1034, "cycleKg": 0.11779448621553884, "foams": [{"name": "S500 – měkká", "code": "SF 640221", "kg": 11, "lam": 0.037, "max": null, "ratio": 52.083333333333336, "isoD": 1.23, "polyD": null, "drum": 230, "price": 97}, {"name": "H200 / SF 640100", "code": "SF 640100", "kg": 42, "lam": 0.023, "max": 40, "ratio": 51.46443514644352, "isoD": 1.23, "polyD": 1.16, "drum": 220, "price": 99.32}, {"name": "H ROOF – střešní", "code": "SF 640183", "kg": 50, "lam": 0.027, "max": null, "ratio": 53.191489361702125, "isoD": 1.23, "polyD": null, "drum": 220, "price": 99.32}], "norms": [[100, 155, 200, 235, 105], [150, 140, 175, 210, 80], [200, 125, 160, 190, 62], [250, 102, 132, 145, 50], [300, 85, 105, 100, 40], [350, 70, 88, 88, 35]], "conditions": [["Standard", 1], ["Vysoký strop / lešení", 0.78], ["Členité podkroví", 0.65], ["Složitá rekonstrukce", 0.55], ["Extrémní členitost", 0.35]], "covers": [["Minimální zakrytí", 1.08, 0.25, 0.5], ["Standardní zakrytí", 1, 0.8, 1.6], ["Náročné zakrytí", 0.85, 1.5, 3], ["Zákazník již zakryl", 1.12, 0.05, 0.1], ["Zákazník nezakryl", 0.85, 1, 2]], "finishes": [["Standardní úklid", 1], ["Složitý úklid / ořez", 0.88]], "variants": [["O 40 mm méně", -40], ["Zadaná", 0], ["O 40 mm více", 40], ["O 80 mm více", 80]], "margins": [["A – Konkurenční", 25.0], ["B – Standardní", 38.0], ["C – B2B", 20.0], ["D – Rámcová", 15.0]], "methods": ["Rastr s ořezem", "K hraně bez ořezu", "Volná plocha"], "constructions": ["Šikmá střecha mezi krokvemi", "Šikmá střecha mezi a pod krokvemi", "Strop nepochozí půdy / vazníkový krov", "Strop pod záklopem z OSB nebo obdobných desek", "Dřevostavba – výplň rámových obvodových stěn", "Dřevostavba – souvislá izolační vrstva stěny", "Podlaha na terénu / pod potěrem", "Základy a sokly", "Stropy a podhledy z chladné strany", "Provětrávané fasády", "Vnější izolace střech", "Průmyslové a zemědělské haly / plechové konstrukce", "Nádrže, potrubí a technologické celky", "Akustická izolace příček a dutin", "Obytné dodávky a karavany", "Kontejnery, mobilheimy a modulární stavby"], "vats": ["Vyberte režim", "12 %", "21 %", "Neplátce", "Přenesení daňové povinnosti"]}};
-const $=id=>document.getElementById(id),copy=x=>JSON.parse(JSON.stringify(x)),today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};const STORE='pur-kalkulacka-v4-html-1';let state=copy(DEFAULT);try{const saved=JSON.parse(localStorage.getItem(STORE));if(saved?.job&&saved?.rates)state=saved}catch{}if(!state.job.date)state.job.date=today();let j=state.job,r=state.rates;const nf=(v,d=0)=>Number.isFinite(v)?new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:d,minimumFractionDigits:0}).format(v):'—',money=(v,d=0)=>Number.isFinite(v)?nf(v,d)+' Kč':'—',pct=v=>Number.isFinite(v)?nf(v*100,1)+' %':'—',unit=(v,u,d=0)=>Number.isFinite(v)?nf(v,d)+' '+u:'—',esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));const pos=x=>Number.isFinite(x)&&x>0,nonneg=x=>Number.isFinite(x)&&x>=0,int=x=>Number.isInteger(x)&&x>=0,blank=x=>x===null||x==='',ceil=x=>Math.ceil(x-1e-10),round2=x=>Math.round((x+Number.EPSILON)*100)/100;const find=(a,k)=>a.find(x=>x[0]===k);
-function calculate(j,r){let o={errors:[],warnings:[]},err=s=>o.errors.push(s),warn=s=>o.warnings.push(s),a=j.area,t=j.thick+(find(r.variants,j.thickVariant)?.[1]??NaN),cond=find(r.conditions,j.condition),cover=find(r.covers,j.cover),finish=find(r.finishes,j.finish),over=j.method===r.methods[0]?j.overlap:0; o.t=t;o.over=over;
-if(!pos(a)||!pos(j.thick)||!pos(t))err('Plocha a tloušťka musí být kladné.');if(![1,2].includes(j.layers)||j.layers===2&&(!pos(j.first)||j.first>=t))err('Neplatná tloušťka první vrstvy.');if(!r.methods.includes(j.method)||!r.constructions.includes(j.construction)||!cond||!cover||!finish||!nonneg(j.overlap)||!nonneg(j.extra)||j.extra>=100||!nonneg(j.hose))err('Neplatné technické zadání.');if(!nonneg(j.distance)||!int(j.trips)||!int(j.nights)||!int(j.crew)||j.crew<1||!int(j.mealDays)||!nonneg(j.other)||!nonneg(j.fixed)||!nonneg(j.commission)||j.commission>=100||!blank(j.paidDays)&&(!int(j.paidDays)||j.paidDays<1)||!blank(j.foil)&&!nonneg(j.foil)||!blank(j.tape)&&!nonneg(j.tape)||!blank(j.bags)&&!int(j.bags)||!['Ano','Ne'].includes(j.surcharge))err('Neplatné množství nebo provozní vstup.');if(![r.iso,r.crewCost,r.machine,r.ppe,r.km,r.meal,r.hotel,r.foilCost,r.tapeCost,r.bagCost,r.surchargeCost].every(nonneg)||![r.hours,r.bagL,r.compression,r.isoDrum].every(pos)||!['Osoba','Posádka'].includes(r.hotelUnit))err('Neplatné sazby nebo parametry.');if(o.errors.length)return o;
-let specs=j.layers===2?[[j.foam,j.first,0],[j.second,t-j.first,over]]:[[j.foam,t,over]];o.layers=[];for(let [name,mm,add] of specs){let f=r.foams.find(x=>x.name===name);if(!f||!pos(f.kg)||!nonneg(f.price)||!pos(f.drum)){err('Neplatné parametry pěny.');return o}let ratio=f.code==='SF 640100'?(pos(f.isoD)&&pos(f.polyD)?f.isoD/(f.isoD+f.polyD):NaN):f.ratio/100;if(!pos(ratio)||ratio>=1){err('Neplatný poměr ISO/polyol.');return o}let vol=a*mm/1000,spray=a*(mm+add)/1000,kg=spray*f.kg*(1+j.extra/100),iso=kg*ratio,poly=kg-iso,byVol=pos(f.isoD)&&pos(f.polyD)&&pos(r.cycleL),cycles=byVol?(iso/f.isoD+poly/f.polyD)/r.cycleL:pos(r.cycleKg)?kg/r.cycleKg:NaN; o.layers.push({name,mm,add,vol,spray,kg,iso,poly,cost:iso*r.iso+poly*f.price,cycles,byVol,passes:pos(f.max)?ceil((mm+add)/f.max):null,R:pos(f.lam)?mm/1000/f.lam:NaN,drum:f.drum})}
-const sum=k=>o.layers.reduce((n,x)=>n+x[k],0);o.volume=sum('vol');o.spray=sum('spray');o.kg=sum('kg');o.iso=sum('iso');o.poly=sum('poly');o.cycles=sum('cycles');o.R=sum('R');o.isoDrums=ceil(o.iso/r.isoDrum);o.polyDrums={};for(const l of o.layers)o.polyDrums[l.name]=(o.polyDrums[l.name]||0)+l.poly;for(const k in o.polyDrums)o.polyDrums[k]=ceil(o.polyDrums[k]/r.foams.find(f=>f.name===k).drum);o.passes=o.layers.every(l=>l.passes!==null)?sum('passes'):NaN;o.cycleMethod=o.layers.every(l=>l.byVol)?'Odhad z objemu kapalin':o.layers.some(l=>l.byVol)?'Kombinovaný odhad':'Odhad z hmotnosti';
-let perf=NaN;if(j.performance==='Ruční výkon'){perf=j.manualPerf}else if(j.performance==='Norma OTZ'&&j.layers===1&&j.crew===2&&t>=100&&t<=350&&j.foam!==r.foams[2].name&&(j.method!==r.methods[0]||over===25)){let col=j.foam===r.foams[0].name?r.methods.indexOf(j.method)+1:4,lo=Math.min(5,Math.floor((t-100)/50)),hi=Math.min(lo+1,5),l=r.norms[lo],h=r.norms[hi];if(pos(l[col])&&pos(h[col])&&pos(cond[1])&&pos(cover[1])&&pos(finish[1]))perf=(lo===hi?l[col]:l[col]+(t-l[0])*(h[col]-l[col])/(h[0]-l[0]))*cond[1]*cover[1]*finish[1]*(over===0&&j.method!==r.methods[0]?1.05:1)}o.perf=perf;if(!pos(perf)){err('Zadejte ruční denní výkon v pokročilých volbách.');return o}o.normDays=a/perf;o.reserve=ceil(o.normDays);o.days=blank(j.paidDays)?o.reserve:j.paidDays;o.hours=o.days*r.hours;o.cyclesDay=o.cycles/o.normDays;o.km=j.distance*2*j.trips;o.foil=blank(j.foil)?a*cover[2]:j.foil;o.tape=blank(j.tape)?a*cover[3]:j.tape;o.bags=blank(j.bags)?ceil(a*over/1000/(r.bagL/1000)/r.compression):j.bags;if(![o.foil,o.tape,o.bags].every(nonneg)){err('Neplatné množství zakrytí nebo odpadu.');return o}o.costItems=[['Suroviny',sum('cost')],['Fólie, páska, pytle',o.foil*r.foilCost+o.tape*r.tapeCost+o.bags*r.bagCost],['Posádka',o.days*r.crewCost],['Stroj a OOPP',o.days*(r.machine+r.ppe)],['Doprava',o.km*r.km],['Stravné a ubytování',j.crew*j.mealDays*r.meal+j.nights*r.hotel*(r.hotelUnit==='Osoba'?j.crew:1)],['Ostatní / pevná provize',j.other+j.fixed]];o.cost=o.costItems.reduce((n,x)=>n+x[1],0);let comm=j.commission/100,surcharge=j.surcharge==='Ano'?r.surchargeCost:0;o.prices=r.margins.map(x=>nonneg(x[1])&&x[1]/100+comm<1?ceil((o.cost/(1-x[1]/100-comm)+surcharge)/a)*a:NaN);o.prices.push(pos(j.manualPrice)?j.manualPrice*a:NaN);o.price=o.prices[j.strategy-1];if(!Number.isInteger(j.strategy)||!nonneg(o.price)){err('Neplatná cenová varianta nebo součet marže a provize.');return o}o.perM=o.price/a;o.commission=o.price*comm;o.contribution=o.price-o.cost-o.commission;o.margin=o.price>0?o.contribution/o.price:NaN;let vatMap={'12 %':.12,'21 %':.21,'Neplátce':0,'Přenesení daňové povinnosti':0};o.vatRate=vatMap[j.vat];o.vat=Number.isFinite(o.vatRate)?round2(o.price*o.vatRate):NaN;o.total=o.price+o.vat;if(!Number.isFinite(o.vatRate))warn('Vyberte režim DPH.');if(o.contribution<0)warn('Cena je nižší než náklady a provize.');if(j.crew!==2)warn('Upravte denní sazbu celé posádky a OOPP.');if(o.days<o.reserve)warn('Plán placených dnů je nižší než normový odhad.');if(j.construction===r.constructions[12])warn('Potrubí a nádrže: ověřte skutečný objem izolace.');return o}
-function save(){try{localStorage.setItem(STORE,JSON.stringify(state));$('saveStatus').textContent='Uloženo v prohlížeči'}catch{$('saveStatus').textContent='Uložení v prohlížeči není dostupné'}}
-function metric(label,value,sub='',cls=''){return `<div class="metric ${cls}"><span>${esc(label)}</span><strong>${esc(value)}</strong>${sub?`<small>${esc(sub)}</small>`:''}</div>`}function kv(label,value,cls=''){return `<div class="${cls}"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`}function kpi(label,value){return `<div class="kpi"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`}
-function render(){const o=calculate(j,r);$('jobTitle').textContent='Výsledky kalkulace';$('jobSpec').textContent=`${unit(j.area,'m²',1)} · ${unit(o.t,'mm')} · ${j.layers===2?j.foam+' + '+j.second:j.foam}`;$('jobMethod').textContent=j.method;let messages=[...o.errors,...o.warnings];$('alert').hidden=!messages.length;$('alert').className='alert'+(o.errors.length?' error':'');$('alert').textContent=messages.join('  ·  ');$('printBtn').disabled=!!o.errors.length;$('hero').innerHTML=metric('Cena bez DPH',money(o.price),'','main')+metric('Cena / m²',money(o.perM,2),'bez DPH')+metric('Cena celkem',money(o.total,2),j.vat)+metric('Příspěvková marže',pct(o.margin),money(o.contribution,2),o.contribution<0?'bad':'');$('material').innerHTML=kv('Čistý objem',unit(o.volume,'m³',2))+kv('Objem nástřiku',unit(o.spray,'m³',2))+kv('Spotřeba celkem',unit(o.kg,'kg',1),'total')+kv('ISO',unit(o.iso,'kg',1))+kv('Polyol',unit(o.poly,'kg',1))+kv('Sudy ISO',unit(o.isoDrums,'ks'))+Object.entries(o.polyDrums||{}).map(([k,v])=>kv('Sudy '+k.split(' ')[0],unit(v,'ks'))).join('')+kv('Nástřiky (min.)',unit(o.passes,'×'))+kv('Tepelný odpor izolace',unit(o.R,'m²K/W',2));$('work').innerHTML=kpi('Denní výkon',unit(o.perf,'m²',1))+kpi('Placené dny',unit(o.days,'dny'))+kpi('Normová doba',unit(o.normDays,'dne',2))+kpi('Pracovníci',nf(j.crew));$('workExtra').innerHTML=kv('Doprava',unit(o.km,'km'))+kv('Fólie / páska',`${unit(o.foil,'m²',1)} / ${unit(o.tape,'bm',1)}`)+kv('Pytle odpadu',unit(o.bags,'ks'));$('costs').innerHTML=(o.costItems||[['Suroviny',NaN],['Posádka',NaN],['Doprava',NaN]]).map(x=>kv(x[0],money(x[1],2))).join('')+kv('Zahrnuté náklady',money(o.cost,2),'total')+kv('Provize z ceny',money(o.commission,2))+kv('Příspěvek',money(o.contribution,2),'total');$('cycles').innerHTML=kpi('Celkem',nf(o.cycles))+kpi('Normový den',nf(o.cyclesDay));$('cycleMethod').textContent=o.cycleMethod||'';$('strategies').innerHTML=[...r.margins.map(x=>x[0]),'Ruční cena'].map((name,i)=>`<div class="strategy ${j.strategy===i+1?'active':''}"><span>${esc(name)}</span><strong>${money(o.prices?.[i])}</strong><small>${money(o.prices?.[i]/j.area,2)}/m²</small></div>`).join('');return o}
-const choice=(a)=>a.map(x=>Array.isArray(x)?x[0]:x);function field(key,label,type='number',opts={}){return {key,label,type,...opts}}const num=(k,l,o)=>field(k,l,'number',o),txt=(k,l,o)=>field(k,l,'text',o),sel=(k,l,options,o)=>field(k,l,'select',{options,...o});function formField(f,scope='job'){const root=scope==='job'?j:r,v=root[f.key],id=scope+'_'+f.key,attrs=`id="${id}" data-scope="${scope}" data-key="${f.key}"`;let control;if(f.type==='select'){control=`<select ${attrs} ${f.numeric?'data-num="1"':''}>${f.options.map(x=>{let [value,label]=Array.isArray(x)?x:[x,x];return `<option value="${esc(value)}" ${String(value)===String(v)?'selected':''}>${esc(label)}</option>`}).join('')}</select>`}else{control=`<input ${attrs} type="${f.type}" ${f.type==='number'?`step="${f.step||'any'}" min="${f.min??0}"`+(f.max!=null?` max="${f.max}"`:''):''} ${f.required?'required':''} value="${esc(v)}" placeholder="${esc(f.placeholder||'')}" ${f.type==='number'?'inputmode="decimal"':''}>`}return `<div class="field ${f.wide?'span'+f.wide:''}" id="wrap_${id}"><label for="${id}">${esc(f.label)}</label>${control}</div>`}function section(name,fields,collapse=false,scope='job'){let body=`<div class="fields">${fields.map(f=>formField(f,scope)).join('')}</div>`;return collapse?`<details class="section"><summary>${esc(name)}</summary>${body}</details>`:`<section class="section"><h3>${esc(name)}</h3>${body}</section>`}
-function table(name,headers,rows,keys,opts={}){return `<details class="section"><summary>${esc(name)}</summary><div class="settingsTable"><table><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((row,i)=>`<tr>${keys.map((k,c)=>{let v=row[k];if(opts.readonly?.includes(k))return `<td>${esc(v)}</td>`;return `<td><input aria-label="${esc(headers[c]+' '+(row.name||row[0]))}" type="number" step="any" min="0" data-scope="table" data-table="${opts.table}" data-row="${i}" data-col="${k}" value="${esc(v)}" ${opts.table==='foams'&&i===1&&k==='ratio'?'readonly':''}></td>`}).join('')}</tr>`).join('')}</tbody></table></div></details>`}
-function buildForm(){let f=r.foams.map(x=>x.name);$('jobForm').innerHTML=section('1 · Základní zadání',[num('area','Plocha (m²)'),num('thick','Tloušťka (mm)'),sel('foam','Pěna',f),sel('method','Aplikace',r.methods),sel('construction','Konstrukce',r.constructions,{wide:2}),sel('condition','Podmínky stavby',choice(r.conditions)),sel('cover','Zakrytí',choice(r.covers)),sel('finish','Dokončení',choice(r.finishes)),sel('strategy','Cenová varianta',[...r.margins.map((x,i)=>[i+1,x[0]]),[5,'Ruční cena']],{numeric:true}),num('manualPrice','Ruční cena (Kč/m²)'),sel('vat','DPH',r.vats)])+section('2 · Zákazník a nabídka',[txt('customerIco','IČO zákazníka'),txt('customerDic','DIČ zákazníka'),txt('customer','Zákazník / firma'),txt('customerAddress','Adresa zákazníka',{wide:2}),txt('number','Číslo nabídky'),field('date','Datum nabídky','date',{required:true}),txt('address','Místo realizace',{wide:2}),txt('contact','Kontakt (telefon / e-mail)',{wide:2}),txt('detail','Upřesnění konstrukce',{wide:3})])+section('3 · Doprava a posádka',[num('distance','Vzdálenost tam (km)'),num('trips','Zpáteční výjezdy',{step:1}),num('crew','Počet pracovníků',{step:1,min:1}),num('paidDays','Placené dny (ručně)',{step:1,min:1,placeholder:'Automaticky'}),num('nights','Noci',{step:1}),num('mealDays','Dny se stravným',{step:1})]);$('form').innerHTML=section('4 · Dodavatel',[txt('supplier','Dodavatel'),txt('supplierAddress','Adresa',{wide:2}),txt('ico','IČO'),txt('dic','DIČ'),txt('phone','Telefon'),txt('email','E-mail'),txt('bank','Bankovní účet'),num('valid','Platnost nabídky (dny)',{step:1})],true,'rates')+section('5 · Pokročilé volby',[sel('thickVariant','Varianta tloušťky',choice(r.variants)),sel('layers','Počet materiálových vrstev',[[1,'1'],[2,'2']],{numeric:true}),num('first','První vrstva (mm)'),sel('second','Druhá pěna',f),num('overlap','Přesah pro ořez (mm)'),num('extra','Procesní přídavek (%)',{max:99.99}),sel('performance','Určení výkonu',['Norma OTZ','Ruční výkon']),num('manualPerf','Ruční výkon (m²/den)'),num('hose','Délka hadice (m)')],true)+section('6 · Ostatní ruční náklady',[num('other','Další náklady (Kč)'),sel('surcharge','Příplatek za nepřipravenost',['Ne','Ano']),num('fixed','Pevná provize / režie (Kč)'),num('commission','Provize z ceny (%)',{max:99.99}),num('foil','Fólie (m²)',{placeholder:'Automaticky'}),num('tape','Páska (bm)',{placeholder:'Automaticky'}),num('bags','Pytle (ks)',{step:1,placeholder:'Automaticky'})],true)+section('7 · Sazby a technické parametry',[num('iso','ISO (Kč/kg)'),num('crewCost','Posádka (Kč/den)'),num('machine','Technologie (Kč/den)'),num('ppe','OOPP (Kč/den)'),num('km','Doprava (Kč/km)'),num('meal','Stravné (Kč/os./den)'),num('hotel','Ubytování (Kč/noc)'),sel('hotelUnit','Ubytování za',['Osoba','Posádka']),num('foilCost','Fólie (Kč/m²)'),num('tapeCost','Páska (Kč/bm)'),num('bagCost','Pytel (Kč/ks)'),num('hours','Pracovní den (h)'),num('bagL','Objem pytle (l)'),num('compression','Stlačení odpadu (×)'),num('surchargeCost','Příplatek (Kč)'),num('isoDrum','Sud ISO (kg)'),num('cycleL','Objem / cyklus (l)'),num('cycleKg','Odhad kg / cyklus')],true,'rates')+table('8 · Parametry pěn',['Pěna','Kód','Kč/kg polyol','kg/m³','λ','Max. mm','ISO %','ISO kg/l','Polyol kg/l','Sud kg'],r.foams,['name','code','price','kg','lam','max','ratio','isoD','polyD','drum'],{table:'foams',readonly:['name','code']})+table('9 · Výkonové normy (m²/den)',['mm','S500 rastr','S500 přesno','S500 volná','H200'],r.norms,[0,1,2,3,4],{table:'norms',readonly:[0]})+table('10 · Koeficienty podmínek',['Podmínky','Koeficient'],r.conditions,[0,1],{table:'conditions',readonly:[0]})+table('11 · Zakrytí',['Zakrytí','Výkon','Fólie m²/m²','Páska bm/m²'],r.covers,[0,1,2,3],{table:'covers',readonly:[0]})+table('12 · Koeficienty dokončení',['Dokončení','Koeficient'],r.finishes,[0,1],{table:'finishes',readonly:[0]})+table('13 · Cílové marže',['Varianta','Marže (%)'],r.margins,[0,1],{table:'margins',readonly:[0]});prepareCustomerLookup();visibility()}
-function visibility(){const hide=(k,h)=>{let el=$('wrap_job_'+k);if(el)el.hidden=h};hide('first',j.layers!==2);hide('second',j.layers!==2);hide('overlap',j.method!==r.methods[0]);hide('manualPerf',j.performance!=='Ruční výkon');hide('manualPrice',j.strategy!==5)}
-
-const aresFields = ['customer', 'customerAddress', 'customerDic'];
-const aresEndpoint = 'https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/';
-let customerLookupTimer;
-let customerLookupRequest;
-
-function lookupStatus(message, retry = false) {
-  $('customerLookupStatus').textContent = message;
-  $('retryCustomerLookup').hidden = !retry;
-}
-
-function stopCustomerLookup() {
-  clearTimeout(customerLookupTimer);
-  const request = customerLookupRequest;
-  customerLookupRequest = null;
-  request?.abort();
-}
-
-function prepareCustomerLookup() {
-  stopCustomerLookup();
-  const input = $('job_customerIco');
-  input.inputMode = 'numeric';
-  input.setAttribute('aria-describedby', 'customerLookupStatus');
-  $('wrap_job_customerIco').insertAdjacentHTML('beforeend',
-    '<small id="customerLookupStatus" role="status"></small><button class="btn" type="button" id="retryCustomerLookup" hidden>Zkusit znovu</button>');
-  $('retryCustomerLookup').onclick = () => {
-    input.focus();
-    scheduleCustomerLookup(0);
-  };
-  input.addEventListener('blur', () => {
-    const ico = input.value.replace(/\s/g, '');
-    if (ico && !/^\d{8}$/.test(ico)) lookupStatus('Zadejte osm číslic.');
-  });
-}
-
-function updateCustomerField(key, value) {
-  j[key] = value;
-  $('job_' + key).value = value;
-}
-
-function scheduleCustomerLookup(delay = 300) {
-  stopCustomerLookup();
-  const ico = String(j.customerIco ?? '').replace(/\s/g, '');
-  const previous = state.customerAres;
-  if (previous && previous.ico !== ico) {
-    // Drop values from the previous company while retaining manual edits.
-    for (const key of aresFields) {
-      const autoValue = previous.fields?.[key];
-      if (autoValue && j[key] === autoValue) updateCustomerField(key, '');
-    }
-    delete state.customerAres;
-  }
-  lookupStatus('');
-  if (!/^\d{8}$/.test(ico)) return;
-  if (j.customerIco !== ico) updateCustomerField('customerIco', ico);
-  if (state.customerAres?.ico === ico) {
-    lookupStatus('Firma nalezena v ARES.');
-    return;
-  }
-  lookupStatus('Vyhledávám v ARES…');
-  customerLookupTimer = setTimeout(() => loadAresCustomer(ico), delay);
-}
-
-async function loadAresCustomer(ico) {
-  const request = new AbortController();
-  customerLookupRequest = request;
-  const timeout = setTimeout(() => request.abort(), 8000);
-  const isCurrent = () => customerLookupRequest === request && j.customerIco === ico;
-
-  try {
-    const response = await fetch(aresEndpoint + ico, {
-      signal:request.signal, credentials:'omit', referrerPolicy:'no-referrer'
-    });
-    if (!isCurrent()) return;
-    if (response.status === 404) {
-      lookupStatus('ARES toto IČO nenašel. Údaje zadejte ručně.');
-      return;
-    }
-    if (!response.ok) throw new Error('ARES lookup failed');
-    const subject = await response.json();
-    if (!isCurrent()) return;
-    const name = subject?.obchodniJmeno;
-    if (subject?.ico !== ico || typeof name !== 'string' || !name.trim()) {
-      throw new Error('Invalid ARES response');
-    }
-
-    const values = {
-      customer:name,
-      customerAddress:subject.sidlo?.textovaAdresa,
-      customerDic:subject.dic,
-    };
-    const fields = {};
-    for (const key of aresFields) {
-      const value = typeof values[key] === 'string' ? values[key].trim() : '';
-      if (!value || String(j[key] ?? '').trim()) continue;
-      updateCustomerField(key, value);
-      fields[key] = value;
-    }
-    state.customerAres = {ico,fields};
-    lookupStatus(Object.keys(fields).length ? 'Doplněno z ARES.' : 'Firma nalezena v ARES.');
-    render();
-    save();
-  } catch {
-    if (isCurrent()) lookupStatus('ARES je nedostupný. Údaje můžete zadat ručně.', true);
-  } finally {
-    clearTimeout(timeout);
-    if (customerLookupRequest === request) customerLookupRequest = null;
-  }
-}
-
-document.addEventListener('input',e=>{let el=e.target,d=el.dataset;if(!d.scope)return;let v=el.type==='number'||d.num?(el.value===''?null:Number(el.value)):el.value;if(d.scope==='table'){r[d.table][+d.row][d.col]=v;if(d.table==='foams'&&+d.row===1&&['isoD','polyD'].includes(d.col)){const f=r.foams[1];f.ratio=pos(f.isoD)&&pos(f.polyD)?100*f.isoD/(f.isoD+f.polyD):null;let ratio=document.querySelector('[data-table="foams"][data-row="1"][data-col="ratio"]');ratio.value=f.ratio??''}}else (d.scope==='job'?j:r)[d.key]=v;if(d.scope==='job'&&d.key==='customerIco')scheduleCustomerLookup();visibility();render();save()});function openSettings(){$('settingsOverlay').hidden=false;document.body.classList.add('settings-open');$('settingsBtn').setAttribute('aria-expanded','true')}function closeSettings(){$('settingsOverlay').hidden=true;document.body.classList.remove('settings-open');$('settingsBtn').setAttribute('aria-expanded','false');save();$('settingsBtn').focus()}$('settingsBtn').setAttribute('aria-controls','settings');$('settingsBtn').setAttribute('aria-expanded','false');$('settingsBtn').onclick=openSettings;$('closeSettings').onclick=closeSettings;$('settingsOverlay').addEventListener('click',e=>{if(e.target===$('settingsOverlay'))closeSettings()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settingsOverlay').hidden){e.preventDefault();closeSettings()}});$('reset').onclick=()=>{if(confirm('Obnovit všechny výchozí hodnoty včetně údajů zákazníka a sazeb?')){state=copy(DEFAULT);j=state.job;r=state.rates;j.date=today();buildForm();render();save()}};
-
-function offerCustomerDetails() {
-  const name = String(j.customer ?? '').trim();
-  const address = String(j.customerAddress ?? '').trim();
-  const ico = String(j.customerIco ?? '').trim();
-  const dic = String(j.customerDic ?? '').trim();
-  const contact = String(j.contact ?? '').trim();
-  const place = String(j.address ?? '').trim();
-
-  const lines = [
-    name && ('<p><b>' + esc(name) + '</b></p>'),
-    address && ('<p>' + esc(address) + '</p>'),
-    (ico || dic) && ('<p>' + [ico && ('IČO: ' + esc(ico)), dic && ('DIČ: ' + esc(dic))].filter(Boolean).join(' · ') + '</p>'),
-    contact && ('<p>' + esc(contact) + '</p>'),
-  ].filter(Boolean);
-  if (!lines.length && !place) return '';
-
-  const heading = lines.length ? '<strong>Zákazník</strong>' : '';
-  const worksite = place ? '<p><b>Místo realizace:</b> ' + esc(place) + '</p>' : '';
-  return '<section>' + heading + lines.join('') + worksite + '</section>';
-}
-function dateFmt(s){if(!s)return '';let d=new Date(s+'T12:00:00');return isNaN(d)?'':d.toLocaleDateString('cs-CZ')}function endDate(s,days){let d=new Date(s+'T12:00:00');d.setDate(d.getDate()+days);return isNaN(d)?'':d.toLocaleDateString('cs-CZ')}function offer(o){let item='Dodávka a aplikace PUR izolace včetně sjednané přípravy a dopravy',tax=j.vat==='Neplátce'?'Dodavatel není plátcem DPH.':j.vat==='Přenesení daňové povinnosti'?'Daň odvede zákazník – přenesení daňové povinnosti.':'DPH '+j.vat;$('offer').innerHTML=`<div class="printhead"><h1>Cenová nabídka</h1><div>Stříkaná tepelná izolace PUR</div><div class="meta">Číslo: ${esc(j.number||'—')} &nbsp; | &nbsp; Vystaveno: ${esc(dateFmt(j.date))} &nbsp; | &nbsp; Platnost do: ${esc(endDate(j.date,r.valid))}</div></div><div class="printcols"><section><strong>Dodavatel</strong><p><b>${esc(r.supplier)}</b></p><p>${esc(r.supplierAddress)}</p><p>IČO: ${esc(r.ico)} ${r.dic?' · DIČ: '+esc(r.dic):''}</p><p>${esc(r.phone)}<br>${esc(r.email)}</p></section>${offerCustomerDetails()}</div><section><h2>Rozsah dodávky</h2><p><b>Konstrukce:</b> ${esc(j.construction)}${j.detail?' – '+esc(j.detail):''}</p><p><b>Izolace:</b> ${o.layers.map(l=>esc(l.name)+' · '+unit(l.mm,'mm')).join(' + ')}</p><p><b>Způsob aplikace:</b> ${esc(j.method)} &nbsp; | &nbsp; <b>Plocha:</b> ${unit(j.area,'m²',2)}</p><p><b>Plán realizace:</b> ${unit(o.days,'prac. dnů')} · Termín dle dohody.</p></section><table><thead><tr><th>Položka</th><th>Množství</th><th>Cena / m²</th><th>Celkem bez DPH</th></tr></thead><tbody><tr><td>${esc(item)}</td><td>${unit(j.area,'m²',2)}</td><td>${money(o.perM,2)}</td><td>${money(o.price,2)}</td></tr></tbody></table><div class="printtotal"><div><span>Cena bez DPH</span><strong>${money(o.price,2)}</strong></div><div><span>${esc(tax)}</span><strong>${o.vatRate>0?money(o.vat,2):''}</strong></div><div class="grand"><span>Celkem k úhradě</span><strong>${money(o.total,2)}</strong></div></div><section><h2>Upřesnění</h2><p>Příprava: ${esc(j.cover)}. Dokončení: ${esc(j.finish)}. Tloušťka po případném ořezu.</p><p>Konkrétní skladba, vhodnost podkladu a podmínky realizace se upřesní před objednáním. Platební podmínky budou uvedeny v objednávce.</p></section><p class="end">Bankovní spojení: ${esc(r.bank)}</p>`}
-function missingPrintDetails(o) {
-  const missing = [];
-  if (!j.date || !dateFmt(j.date)) missing.push('datum nabídky');
-  if (!Number.isFinite(o.vatRate)) missing.push('DPH');
-  if (!nonneg(r.valid) || !r.supplier || !r.ico) missing.push('údaje dodavatele a platnost');
-  return missing;
-}
-
-function openPreview() {
-  const o = calculate(j,r);
-  if (o.errors.length) return;
-  offer(o);
-  $('previewContent').innerHTML = $('offer').innerHTML;
-
-  const printDetails = missingPrintDetails(o);
-  const shareDetails = [];
-  if (!String(j.customer ?? '').trim()) shareDetails.push('zákazníka');
-  if (!String(j.address ?? '').trim()) shareDetails.push('místo realizace');
-
-  const notices = [];
-  if (printDetails.length) notices.push('Pro tisk a sdílení doplňte ' + printDetails.join(', ') + '.');
-  if (shareDetails.length) notices.push('Pro sdílení doplňte ' + shareDetails.join(' a ') + '.');
-  $('previewMissing').hidden = !notices.length;
-  $('previewMissing').textContent = notices.join(' ');
-  $('doPrint').disabled = !!printDetails.length;
-  $('shareOfferBtn').disabled = true;
-  $('shareOfferBtn').removeAttribute('aria-busy');
-  $('shareStatus').textContent = '';
-  previewPdf = null;
-  $('previewOverlay').hidden = false;
-  document.body.classList.add('settings-open');
-  $('closePreview').focus();
-  if (!printDetails.length && !shareDetails.length) {
-    previewPdf = {number:j.number};
-    void prepareOfferPdf(previewPdf);
-  }
-}
-
-function closePreview() {
-  previewPdf = null;
-  $('previewOverlay').hidden = true;
-  document.body.classList.remove('settings-open');
-  $('printBtn').focus();
-}
-
-
-let previewPdf;
-let pdfScripts;
-
-function loadPdfScript(src) {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = src;
-    script.onload = resolve;
-    script.onerror = () => {
-      script.remove();
-      reject(new Error('Could not load ' + src));
-    };
-    document.head.append(script);
-  });
-}
-
-async function loadPdfScripts() {
-  for (const directory of ['./pdf/', './public/pdf/']) {
-    try {
-      await loadPdfScript(directory + 'pdfmake.min.js');
-      await loadPdfScript(directory + 'vfs_fonts.js');
-      await loadPdfScript(directory + 'offer-pdf.js');
-      return;
-    } catch {
-      // The repository root and the deployed site use different publish roots.
-    }
-  }
-  throw new Error('Could not load PDF generator');
-}
-
-async function prepareOfferPdf(preview) {
-  const button = $('shareOfferBtn');
-  const status = $('shareStatus');
-  button.disabled = true;
-  button.setAttribute('aria-busy', 'true');
-  status.textContent = 'Připravuji PDF…';
-
-  try {
-    pdfScripts ??= loadPdfScripts().catch(error => {
-      pdfScripts = null;
-      throw error;
-    });
-    await pdfScripts;
-    if (previewPdf !== preview) return;
-
-    const blob = await window.makeOfferPdf($('previewContent'));
-    if (previewPdf !== preview) return;
-    const number = String(preview.number ?? '').trim().replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 60);
-    const filename = 'cenova-nabidka-PUR' + (number ? '-' + number : '') + '.pdf';
-    preview.file = new File([blob], filename, {type:'application/pdf'});
-    status.textContent = '';
-  } catch {
-    if (previewPdf === preview) status.textContent = 'PDF se nepodařilo připravit. Zkuste to znovu.';
-  } finally {
-    if (previewPdf === preview) {
-      button.disabled = false;
-      button.removeAttribute('aria-busy');
-    }
-  }
-}
-
-function downloadOfferPdf(file) {
-  const url = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = file.name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
-
-async function sharePreview() {
-  const preview = previewPdf;
-  if (!preview || preview.sharing || $('shareOfferBtn').disabled) return;
-  const status = $('shareStatus');
-  if (!preview.file) {
-    await prepareOfferPdf(preview);
-    if (previewPdf === preview && preview.file) status.textContent = 'PDF je připravené. Stiskněte Sdílet.';
-    return;
-  }
-
-  preview.sharing = true;
-  status.textContent = '';
-  const data = {files:[preview.file]};
-  try {
-    try {
-      if (typeof navigator.share === 'function' && navigator.canShare?.(data)) {
-        await navigator.share(data);
-        return;
-      }
-    } catch (error) {
-      if (error?.name === 'AbortError') return;
-    }
-
-    if (previewPdf !== preview) return;
-    downloadOfferPdf(preview.file);
-    status.textContent = 'PDF se stahuje.';
-  } finally {
-    preview.sharing = false;
-  }
-}
-$('shareOfferBtn').onclick=sharePreview;$('printBtn').onclick=openPreview;$('closePreview').onclick=closePreview;$('previewOverlay').addEventListener('click',e=>{if(e.target===$('previewOverlay'))closePreview()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('previewOverlay').hidden){e.preventDefault();closePreview()}});$('doPrint').onclick=()=>{const o=calculate(j,r);if(o.errors.length||missingPrintDetails(o).length)return;offer(o);window.print()};buildForm();render();save();
-</script><script>
-if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(error => console.warn('PWA:',error)));
-}
-</script></body></html>
+<div id="settingsOverlay" hidden>
+<section id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+<div class="dialogHead">
+<h2 id="settingsTitle">Nastavení</h2>
+<button class="btn" id="closeSettings" type="button">Hotovo</button>
+</div>
+<div class="dialogBody">
+<details class="section" id="mapySettings">
+<summary>Doprava a Mapy.com</summary>
+<div id="mapyRateFields" class="fields"></div>
+<div class="mapyKeySettings">
+<div class="mapyKeyControls"><div class="field"><label for="mapyApiKey">API klíč Mapy.com</label><input id="mapyApiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="Vložit API klíč"></div><button id="saveMapyKey" class="btn" type="button">Uložit klíč</button><button id="removeMapyKey" class="btn" type="button" hidden>Odebrat klíč</button></div>
+<small id="mapyKeyStatus" role="status"></small>
+<p>Klíč se ukládá jen v tomto prohlížeči a není součástí záloh ani nabídek. V účtu Mapy.com povolte služby Geocoding a Routing a doménu <code id="mapyAllowedHost"></code>. <a href="https://developer.mapy.com/my-account/api-key-security/" target="_blank" rel="noopener noreferrer">Nastavení klíče</a></p>
+</div>
+</details>
+<details class="section" id="internalCalculation">
+<summary>Interní kalkulace a cykly</summary>
+<div class="internalResults">
+<div class="jobline">
+<h1 id="jobTitle">Kalkulace</h1>
+<span class="tag" id="jobSpec">
+</span>
+<span class="tag" id="jobMethod">
+</span>
+</div>
+<div class="grid">
+<div class="panel hero" id="hero">
+</div>
+<section class="panel c4">
+<h2>Materiál</h2>
+<div class="kv" id="material">
+</div>
+</section>
+<section class="panel c4">
+<h2>Realizace</h2>
+<div class="kpis" id="work">
+</div>
+<div class="kv" id="workExtra">
+</div>
+</section>
+<section class="panel c4">
+<h2>Náklady bez DPH</h2>
+<div class="kv" id="costs">
+</div>
+</section>
+<section class="panel c4">
+<h2>Cykly · Graco E-30i</h2>
+<div class="kpis" id="cycles">
+</div>
+<div class="note" id="cycleMethod">
+</div>
+</section>
+<section class="panel c8">
+<h2>Cenové varianty bez DPH</h2>
+<div class="strategies" id="strategies">
+</div>
+</section>
+</div>
+</div>
+</details>
+<div id="form">
+</div>
+<details class="section">
+<summary>Záloha a obnova</summary>
+<div class="backupTools">
+<p>Záloha obsahuje nastavení i aktuální nabídku včetně zákazníka a loga.</p>
+<button class="btn" type="button" id="exportBackup">Stáhnout zálohu JSON</button>
+<label for="importBackup">Obnovit ze zálohy JSON</label>
+<input id="importBackup" type="file" accept="application/json,.json">
+<small id="backupStatus" role="status">
+</small>
+</div>
+</details>
+</div>
+<div class="foot">
+<small id="saveStatus">Uloženo v prohlížeči</small>
+<button class="btn" type="button" id="reset">Výchozí hodnoty</button>
+</div>
+</section>
+</div>
+<div id="previewOverlay" hidden>
+<section id="previewDialog" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+<div class="dialogHead">
+<h2 id="previewTitle">Náhled nabídky</h2>
+<div class="actions">
+<button class="btn primary" id="doPrint" type="button">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+<path d="M6 9V3h12v6M6 17H3v-8h18v8h-3M6 14h12v7H6z"/>
+<path d="M17 11h1"/>
+</svg>Tisk</button>
+<button class="btn" id="shareOfferBtn" type="button">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2"/>
+</svg>Sdílet</button>
+<button class="btn" id="closePreview" type="button" aria-label="Zavřít">
+<span class="previewCloseText">Zavřít</span>
+<svg class="previewCloseIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+<path d="m6 6 12 12M18 6 6 18"/>
+</svg>
+</button>
+</div>
+<div id="shareStatus" role="status">
+</div>
+</div>
+<div id="previewMissing" class="alert" hidden>
+</div>
+<article id="previewContent" class="offerpaper">
+</article>
+</section>
+</div>
+<article class="printdoc" id="offer">
+</article>
+<script src="./js/calculator.js">
+</script>
+<script src="./js/storage.js">
+</script>
+<script src="./js/offers.js">
+</script>
+<script src="./js/maps.js">
+</script>
+<script src="./js/routing.js">
+</script>
+<script src="./js/app.js">
+</script>
+</body>
+</html>
