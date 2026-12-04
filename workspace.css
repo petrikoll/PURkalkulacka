@@ -22,6 +22,9 @@ body {
 #workspaceHeader .brand small {
   font-size: 14px;
 }
+#workspaceHeader .mobileQuote {
+  display: none;
+}
 #workspace {
   padding: 18px 20px 24px;
   color: var(--workspace-ink);
@@ -527,7 +530,7 @@ body {
   color: #516973;
 }
 #workspace #alert {
-  margin: 12px 0 0;
+  margin: 0 0 12px;
   font-size: 13px;
 }
 #workspace .comparisonSection {
@@ -596,6 +599,84 @@ body {
   }
 }
 @media screen and (max-width: 980px) {
+  #workspaceHeader .mobileQuote {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px max(20px, env(safe-area-inset-right)) 6px max(20px, env(safe-area-inset-left));
+    border-top: 1px solid #42616b;
+    background: #183942;
+  }
+  #workspaceHeader .mobilePriceValue {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  #workspaceHeader #mobilePriceLabel {
+    display: block;
+    margin-bottom: 2px;
+    color: #c6dcdf;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  #workspaceHeader #mobilePrice {
+    display: block;
+    font-size: 22px;
+    font-weight: 750;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  #workspaceHeader .mobileSummaryLink {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid #7998a4;
+    border-radius: 6px;
+    color: #fff;
+    background: #244f5a;
+    font-size: 14px;
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  #workspaceHeader .mobileSummaryLink:focus-visible {
+    outline: 2px solid #8ddddf;
+    outline-offset: 3px;
+  }
+  #workspaceHeader #mobileQuote[data-state="error"] {
+    background: #4b3031;
+    border-top-color: #926165;
+  }
+  #workspaceHeader #mobileQuote[data-state="error"] #mobilePriceLabel {
+    color: #ffddd9;
+  }
+  #workspaceHeader #mobileQuote[data-state="error"] .mobileSummaryLink {
+    color: #813426;
+    background: #fff3ee;
+    border-color: #d6a49b;
+  }
+  #workspace #resultSummary,
+  #workspace #alert {
+    scroll-margin-top: calc(136px + env(safe-area-inset-top));
+  }
+  /* Match the dialog limit to its actual safe-area padding; only it scrolls. */
+  #settingsOverlay {
+    --settings-inset-top: max(14px, env(safe-area-inset-top));
+    --settings-inset-bottom: max(14px, env(safe-area-inset-bottom));
+    padding-top: var(--settings-inset-top);
+    padding-bottom: var(--settings-inset-bottom);
+    overflow: hidden;
+  }
+  #settings {
+    min-height: 0;
+    max-height: calc(100vh - var(--settings-inset-top) - var(--settings-inset-bottom));
+    max-height: calc(100dvh - var(--settings-inset-top) - var(--settings-inset-bottom));
+    overflow: auto;
+  }
   #workspace .workspaceLayout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -607,10 +688,6 @@ body {
     align-items: start;
   }
   #workspace .quoteCard {
-    margin: 0;
-  }
-  #workspace #alert {
-    grid-column: 1 / -1;
     margin: 0;
   }
   #workspace .workspaceTabs button {
@@ -637,6 +714,13 @@ body {
   #workspaceHeader .push {
     display: block;
   }
+  #workspaceHeader .mobileQuote {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+  #workspaceHeader #mobilePrice {
+    font-size: 20px;
+  }
   #workspace .workspaceTabs button {
     font-size: 13px;
     padding: 8px 5px;
@@ -656,8 +740,10 @@ body {
     gap: 10px;
   }
   #workspace #jobForm #wrap_job_foam,
+  #workspace #jobForm #wrap_job_method,
   #workspace #jobForm #wrap_job_construction,
   #workspace #jobForm #wrap_job_condition,
+  #workspace #jobForm #wrap_job_cover,
   #workspace #jobForm #wrap_job_finish {
     grid-column: 1 / -1;
   }
@@ -669,10 +755,14 @@ body {
   #workspace .resultSummary {
     grid-template-columns: minmax(0, 1fr);
   }
-  #workspace .field input,
-  #workspace .field select {
+  #workspace .field input:not([type="checkbox"]),
+  #workspace .field select,
+  #workspace #realizationSummary input,
+  #settings .field input:not([type="checkbox"]),
+  #settings .field select {
     font-size: 16px;
-    height: 38px;
+    height: 44px;
+    min-height: 44px;
   }
   #workspace .routeBody {
     padding: 12px 12px 0;
@@ -682,7 +772,8 @@ body {
   }
   #workspace #calculateRoute {
     justify-self: start;
-    min-height: 38px;
+    height: 44px;
+    min-height: 44px;
   }
   #workspace .routeTotals {
     grid-template-columns: minmax(0, 1fr);
@@ -703,6 +794,22 @@ body {
   }
   #workspace .quotePrice strong {
     font-size: 36px;
+  }
+}
+@media screen and (max-width: 400px) {
+  #workspace #customerForm #wrap_job_number,
+  #workspace #customerForm #wrap_job_date {
+    grid-column: 1 / -1;
+  }
+}
+/* A two-row header would consume about a third of a 390px-high landscape view. */
+@media screen and (max-width: 980px) and (max-height: 480px) and (orientation: landscape) {
+  #workspaceHeader {
+    position: static;
+  }
+  #workspace #resultSummary,
+  #workspace #alert {
+    scroll-margin-top: 14px;
   }
 }
 @media print {

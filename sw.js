@@ -3,7 +3,7 @@
 const ROOT = new URL('./', self.location.href).href;
 const PREFIX = 'pur-pwa-' + encodeURIComponent(new URL(ROOT).pathname) + '-';
 // Change the release suffix whenever an app-shell file changes.
-const RELEASE = 'packages-1-2-v5.1';
+const RELEASE = 'packages-1-2-v6';
 const CACHE = PREFIX + RELEASE;
 const ASSETS = [
   './', './index.html', './styles.css', './workspace.css', './js/calculator.js', './js/storage.js',

@@ -93,7 +93,16 @@ function render() {
     `<div class="strategy ${j.strategy === i + 1 ? 'active' : ''}"><span>${esc(name)}</span><strong>${money(o.prices?.[i])}</strong><small>${money(o.strategyPrices?.[i]?.baseUnitPrice)}/m²${o.surcharge ? ' + příplatek' : ''}</small></div>`
   ).join('');
   renderComparison(o);
+  renderMobileSummary(o);
   return o;
+}
+
+function renderMobileSummary(o) {
+  const valid = !o.errors.length;
+  $('mobilePrice').textContent = valid ? money(o.price) : '—';
+  $('mobileQuote').dataset.state = valid ? 'ready' : 'error';
+  $('mobileSummaryLink').textContent = valid ? 'Cena a čas' : 'Chyba zadání';
+  $('mobileSummaryLink').setAttribute('href', valid ? '#resultSummary' : '#alert');
 }
 
 function renderRealization(o) {

@@ -41,6 +41,83 @@ test('loads the static entry, renders four variants and updates the actual job f
   assert.equal(app.document.querySelector('.variantCard.selected h3').textContent, '210 mm');
 });
 
+test('mobile price follows area, paid days and the selected variant using the same amount as the full summary', () => {
+  const app = appHarness();
+  const doc = app.document;
+  const quote = doc.getElementById('mobileQuote');
+  const link = doc.getElementById('mobileSummaryLink');
+  assert.equal(quote.closest('header')?.id, 'workspaceHeader');
+  assert.equal(doc.getElementById('mobilePriceLabel').textContent, 'Cena bez DPH');
+  assert.equal(link.getAttribute('href'), '#resultSummary');
+  assert.equal(link.textContent, 'Cena a čas');
+  const target = doc.querySelector(link.getAttribute('href'));
+  assert.ok(target.contains(doc.getElementById('priceSummary')));
+  assert.ok(target.contains(doc.getElementById('realizationSummary')));
+  assert.equal(target.getAttribute('tabindex'), '-1');
+  const checkPrice = expected => {
+    assert.equal(price(app), expected);
+    assert.equal(compact(doc.getElementById('mobilePrice').textContent), expected + 'Kč');
+    assert.equal(doc.getElementById('mobilePrice').textContent,
+      doc.querySelector('#priceSummary .quotePrice strong').textContent);
+    assert.notEqual(quote.dataset.state, 'error');
+  };
+  checkPrice(91440);
+  app.input('job_area', '100');
+  checkPrice(82400);
+  app.input('job_paidDays', '3');
+  checkPrice(101000);
+  doc.getElementById('tab_comparison').click();
+  doc.querySelector('button[data-variant]').click();
+  assert.equal(app.read('calculate(j,r).t'), 210);
+  checkPrice(94600);
+});
+
+test('mobile summary replaces stale prices with a link to the visible error and recovers when input is corrected', () => {
+  const app = appHarness();
+  const doc = app.document;
+  const quote = doc.getElementById('mobileQuote');
+  const mobilePrice = doc.getElementById('mobilePrice');
+  const link = doc.getElementById('mobileSummaryLink');
+  const alert = doc.getElementById('alert');
+  const previousPrice = mobilePrice.textContent;
+  app.input('job_area', '');
+  assert.equal(quote.dataset.state, 'error');
+  assert.equal(mobilePrice.textContent, '—');
+  assert.ok(!quote.textContent.includes(previousPrice));
+  assert.equal(link.textContent, 'Chyba zadání');
+  assert.equal(link.getAttribute('href'), '#alert');
+  assert.equal(doc.querySelector(link.getAttribute('href')), alert);
+  assert.equal(doc.querySelectorAll('#alert').length, 1);
+  assert.equal(alert.getAttribute('role'), 'status');
+  assert.equal(alert.getAttribute('tabindex'), '-1');
+  assert.equal(alert.closest('[hidden]'), null);
+  assert.equal(alert.parentElement, doc.getElementById('workspace'));
+  assert.match(alert.textContent, /Plocha a tloušťka musí být kladné/);
+  const sections = [...doc.getElementById('workspace').children];
+  assert.ok(sections.indexOf(alert) < sections.indexOf(doc.querySelector('.workspaceLayout')),
+    'The full error must be reached before the input panels and summary');
+  doc.getElementById('tab_customer').click();
+  assert.equal(alert.closest('[hidden]'), null);
+  assert.equal(mobilePrice.textContent, '—');
+  assert.equal(link.getAttribute('href'), '#alert');
+
+  doc.getElementById('tab_calculation').click();
+  app.input('job_area', '100');
+  assert.equal(alert.hidden, true);
+  assert.notEqual(quote.dataset.state, 'error');
+  assert.equal(compact(mobilePrice.textContent), '82400Kč');
+  assert.equal(mobilePrice.textContent, doc.querySelector('#priceSummary .quotePrice strong').textContent);
+  assert.equal(link.textContent, 'Cena a čas');
+  assert.equal(link.getAttribute('href'), '#resultSummary');
+
+  app.input('job_paidDays', '1');
+  assert.equal(alert.hidden, false);
+  assert.match(alert.textContent, /Plán placených dnů je nižší/);
+  assert.notEqual(quote.dataset.state, 'error', 'A warning does not invalidate the quoted price');
+  assert.equal(compact(mobilePrice.textContent), '63800Kč');
+  assert.equal(link.getAttribute('href'), '#resultSummary');
+});
+
 test('Ctrl+P builds fresh values, invalid input never prints an old offer', () => {
   const app = appHarness();
   app.window.print();
@@ -154,14 +231,28 @@ test('switching workspace tabs preserves edited values, input nodes and the save
   const currentState = app.read('JSON.stringify(state)');
   const storedState = new Map(app.stored);
   const currentPrice = price(app);
+  const mobilePrice = doc.getElementById('mobilePrice');
+  const mobilePriceText = mobilePrice.textContent;
+  let inputEvents = 0;
+  let writes = 0;
+  doc.addEventListener('input', () => { inputEvents += 1; });
+  const setItem = app.localStorage.setItem;
+  app.localStorage.setItem = (key, value) => { writes += 1; setItem(key, value); };
   for (const name of ['comparison', 'calculation', 'customer', 'calculation']) {
     doc.getElementById('tab_' + name).click();
     assertWorkspaceTab(app, name);
-    for (const { id, element } of inputs) assert.equal(doc.getElementById(id), element, id);
+    for (const { id, element } of inputs) {
+      assert.equal(doc.getElementById(id), element, id);
+      assert.equal(doc.querySelectorAll('#' + id).length, 1, id);
+    }
     assert.equal(app.read('JSON.stringify(state)'), currentState);
     assert.deepEqual(app.stored, storedState);
     assert.equal(price(app), currentPrice);
+    assert.equal(doc.getElementById('mobilePrice'), mobilePrice);
+    assert.equal(mobilePrice.textContent, mobilePriceText);
   }
+  assert.equal(inputEvents, 0, 'Switching panels must not redispatch input events');
+  assert.equal(writes, 0, 'Switching panels must not rewrite the saved offer');
   assert.equal(doc.getElementById('job_area').value, '175.5');
   assert.equal(doc.getElementById('job_paidDays').value, '3');
   assert.equal(doc.getElementById('job_customer').value, 'Rozepsaný zákazník');

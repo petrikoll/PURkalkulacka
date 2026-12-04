@@ -37,8 +37,15 @@ vstupy ve třech záložkách: **Kalkulace**, **Zákazník a nabídka** a
 **Porovnání tlouštěk**. Vpravo zůstává při přepínání záložek panel s cenou,
 cenovou strategií, DPH a částí **Práce a posádka**. Pole **Dny v ceně** a
 **Posádka (os.)** jsou přímo u odhadu práce. Zákaznický formulář ani porovnání
-tak neprodlužují hlavní kalkulaci. Na užších obrazovkách se rozložení
-přizpůsobí dostupné šířce.
+tak neprodlužují hlavní kalkulaci.
+
+Na telefonu a užších obrazovkách je v hlavičce průběžně aktualizovaná
+**Cena bez DPH**. Odkaz **Cena a čas** vás přesune přímo k panelu s výslednou
+cenou a odhadem práce. Při chybě výpočtu se místo ceny zobrazí **—** a odkaz
+**Chyba zadání** vede k úplnému chybovému hlášení před formulářem.
+Na telefonu mají pole **Aplikace** a **Zakrytí** každé vlastní řádek a
+základní pole větší plochu pro dotyk. Záložky a výpočty fungují stejně
+ve všech rozloženích.
 
 1. V záložce **Kalkulace** vyplňte plochu, výchozí tloušťku a technické
    zadání. V panelu ceny zvolte cenovou strategii a režim DPH.

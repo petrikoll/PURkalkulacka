@@ -32,6 +32,10 @@
 <span>Nastavení</span>
 </button>
 </div>
+<div id="mobileQuote" class="mobileQuote" aria-label="Stručná cena nabídky">
+<div class="mobilePriceValue"><span id="mobilePriceLabel">Cena bez DPH</span><strong id="mobilePrice" aria-live="polite" aria-atomic="true">—</strong></div>
+<a id="mobileSummaryLink" class="mobileSummaryLink" href="#resultSummary">Cena a čas</a>
+</div>
 </header>
 <main id="workspace">
 <div id="storageWarning" class="alert error" role="status" hidden>
@@ -44,6 +48,7 @@
 <span>Je připravená nová verze kalkulačky.</span>
 <button type="button" class="btn" id="updateApp">Uložit a aktualizovat</button>
 </div>
+<div class="alert" id="alert" hidden role="status" tabindex="-1"></div>
 <div class="workspaceLayout">
 <div class="workspaceInputs">
 <div id="workspaceTabs" class="workspaceTabs" role="tablist" aria-label="Část nabídky">
@@ -81,7 +86,7 @@
 </section>
 </section>
 </div>
-<aside class="resultSummary" aria-label="Cena a realizace">
+<aside id="resultSummary" class="resultSummary" aria-label="Cena a realizace" tabindex="-1">
 <section class="quoteCard" aria-label="Cena nabídky">
 <div id="priceSummary" aria-label="Výsledná cena"></div>
 <div id="pricingControls" class="fields"></div>
@@ -97,7 +102,6 @@
 <div class="workControls"><div id="paidDaysControl"></div><div id="crewControl"></div></div>
 <details class="summaryHelp"><summary>Jak se počítá cena a čas</summary><p id="strategyExplanation"></p><p>Normový čas platí pro celou posádku. Rezervace je zaokrouhlená na celé pracovní dny. Prázdné pole „Dny v ceně“ použije tuto rezervaci; ruční změna upraví náklady, normový odhad zachová. Cesta, příprava a úklid nejsou rozpočítané na samostatné hodiny.</p></details>
 </section>
-<div class="alert" id="alert" hidden role="status"></div>
 </aside>
 </div>
 </main>
